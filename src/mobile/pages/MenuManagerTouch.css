@@ -52,3 +52,9 @@ body.t-ui .mm-ings :is(input, .t-select) { min-height: 42px; font-size: 16px; }
   .mm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .mm-panel__body { overflow: visible; }
 }
+
+/* 2026-12-02 레시피 없는 메뉴: 체크·제목 왼쪽, 설명 두 줄은 오른쪽(PC와 같은 배치) */
+.mm-no-recipe { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--t-muted); font-size: 13px; line-height: 1.5; cursor: pointer; }
+.mm-no-recipe input { width: 22px; height: 22px; margin: 0; flex-shrink: 0; }
+.mm-no-recipe b { flex-shrink: 0; color: var(--t-text); white-space: nowrap; }
+.mm-no-recipe__desc { padding-left: 10px; border-left: 1px solid var(--t-line); }

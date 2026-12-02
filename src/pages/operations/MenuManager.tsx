@@ -15,7 +15,8 @@ import { useMenuManager } from '../../features/operations/useMenuManager'
 
 function MenuManager() {
   const [menuView, setMenuView] = useState<'table' | 'cards'>('table')
-  const { selectedMealCategory, setSelectedMealCategory, keywordFilter, setKeywordFilter, selectedMenuType, setSelectedMenuType, selectedMenuGubun, setSelectedMenuGubun, selectedMealPlanType, setSelectedMealPlanType, ingredientOptions, ingredientError, originalMenusById, menuError, isMenuLoading, setSelectedMenuId, originalDetailsByMenuId, detailError, isDetailLoading, alert, setAlert, isSaving, currentPage, setCurrentPage, setImageEditorMenuId, recipeMenuState, setRecipeMenuState, recipeViewRequest, setRecipeViewRequest, recipeViewMode, setRecipeViewMode, recipeRegisterRequest, setRecipeRegisterRequest, filteredMenuItems, ingredientCategoryOptions, totalMenuPages, pagedMenuItems, activeMenu, imageEditorMenu, activeDetailItems, handleAddRow, handleMenuChange, handleMenuNumberChange, handleMenuImageFileChange, handleAddIngredient, handleIngredientCategoryChange, handleIngredientSelect, handleIngredientTextChange, handleIngredientNumberChange, handleSave, buildRecipeRequest } = useMenuManager()
+  const { selectedMealCategory, setSelectedMealCategory, keywordFilter, setKeywordFilter, selectedMenuType, setSelectedMenuType, selectedMenuGubun, setSelectedMenuGubun, selectedMealPlanType, setSelectedMealPlanType, ingredientOptions, ingredientError, originalMenusById, menuError, isMenuLoading, setSelectedMenuId, originalDetailsByMenuId, detailError, isDetailLoading, alert, setAlert, isSaving, currentPage, setCurrentPage, setImageEditorMenuId, recipeMenuState, setRecipeMenuState, recipeViewRequest, setRecipeViewRequest, recipeViewMode, setRecipeViewMode, recipeRegisterRequest, setRecipeRegisterRequest, filteredMenuItems, ingredientCategoryOptions, totalMenuPages, pagedMenuItems, activeMenu, imageEditorMenu, activeDetailItems, handleAddRow, handleMenuChange, handleMenuNumberChange, handleMenuImageFileChange, handleAddIngredient, handleIngredientCategoryChange, handleIngredientSelect, handleIngredientCreate, handleApplyFinishedProduct, handleNoRecipeChange, handleIngredientTextChange, handleIngredientNumberChange, handleSave, buildRecipeRequest } = useMenuManager()
+  const filledIngredientCount = activeDetailItems.filter((item) => item.ingredient_id || item.new_ingredient_name).length
   return (
     <div className="menu-manager-page">
       {isSaving ? <LoadingScreen overlay message="메뉴 정보를 저장하고 있습니다." /> : null}
@@ -268,12 +269,26 @@ function MenuManager() {
                   <button type="button" disabled={!activeMenu?.menu_id} onClick={() => { if (activeMenu) setRecipeRegisterRequest(buildRecipeRequest(activeMenu)) }}>
                   레시피 수정
                   </button>
+                  {/* 2026-12-02 사용자 요청: 메뉴를 만드는 단계에서 완제품·레시피 없는 메뉴를 정한다(예전엔 거래처 레시피 수정 창에만 있었음) */}
+                  <button type="button" disabled={!activeMenu} title="메뉴와 같은 이름의 식재료 1개를 1인분으로(요구르트·바나나처럼 사서 그대로 내는 메뉴)" onClick={handleApplyFinishedProduct}>
+                  완제품
+                  </button>
                   <button type="button" className="menu-manager-add-button" onClick={handleAddIngredient} disabled={!activeMenu}>
                   식자재 추가
                   </button>
                 </div>
               </div>
               {ingredientError ? <div className="menu-manager-notice">{ingredientError}</div> : null}
+              {activeMenu ? (
+                <label className="menu-manager-no-recipe">
+                  <input type="checkbox" checked={activeMenu.no_recipe_yn === 'Y'} onChange={(event) => handleNoRecipeChange(activeMenu.menu_id, event.target.checked)} />
+                  <b>레시피 없는 메뉴</b>
+                  <span className="menu-manager-no-recipe__desc">발주, 재고와 무관한 식재료를 적용합니다.<br />완제품은 위 완제품을 클릭해주세요.</span>
+                </label>
+              ) : null}
+              {activeMenu && !isDetailLoading && filledIngredientCount === 0 && activeMenu.no_recipe_yn !== 'Y' ? (
+                <div className="menu-manager-notice">이 메뉴에는 식재료가 없어 식단표 저장·부족량 계산이 안 됩니다. 식재료를 넣거나, 사서 그대로 내는 메뉴면 '완제품', 발주·재고와 무관하면 '레시피 없는 메뉴'를 체크하세요.</div>
+              ) : null}
               <div className="menu-manager-table-scroll">
                 {isDetailLoading ? <LoadingScreen compact message="식자재 상세 목록을 불러오는 중입니다." /> : null}
                 {!isDetailLoading && detailError ? <div className="menu-manager-empty">{detailError}</div> : null}
@@ -320,7 +335,9 @@ function MenuManager() {
                                   selectedName={item.ingredient_name}
                                   value={item.ingredient_id}
                                   onChange={(ingredientId) => handleIngredientSelect(activeMenu.menu_id, item.row_id, ingredientId)}
+                                  onCreate={(name) => handleIngredientCreate(activeMenu.menu_id, item.row_id, name)}
                                   />
+                                  {item.new_ingredient_name ? <span className="menu-manager-new-ingredient" title="저장하면 본사 식자재로 만들어집니다">새 식재료</span> : null}
                                 </div>
                               </td>
                               <td>
@@ -357,7 +374,7 @@ function MenuManager() {
                       </tbody>
                     </table>
                   ) : (
-                    <div className="menu-manager-empty">선택한 메뉴에 연결된 식자재가 없습니다. 상단의 `식자재 추가` 버튼으로 등록할 수 있습니다.</div>
+                    <div className="menu-manager-empty">선택한 메뉴에 연결된 식자재가 없습니다. 상단의 `식자재 추가`로 넣거나, 사서 그대로 내는 메뉴면 `완제품`을 누르세요.</div>
                   )
                 ) : null}
                 {!activeMenu ? <div className="menu-manager-empty">왼쪽 메뉴 리스트에서 메뉴를 선택하면 식자재 상세를 수정할 수 있습니다.</div> : null}

@@ -91,6 +91,8 @@
 .rd.rd-page .menu-manager-pagination__summary { margin-right: auto; color: var(--rd-muted); }
 .rd.rd-page :is(.menu-manager-pagination button, .menu-manager-pagination__button) { min-height: 34px; padding: 0 12px; --rd-btn-line: transparent; --rd-btn-bg: transparent; --rd-btn-fg: var(--rd-soft-ink); --rd-btn-hover-bg: #F0F3F0; --rd-btn-hover-line: transparent; --rd-btn-disabled-bg: transparent; --rd-btn-disabled-line: transparent; }
 .rd.rd-page :is(.menu-manager-select-button, .menu-manager-add-button) { min-height: 34px; padding: 0 12px; border: 1px solid; --rd-btn-line: var(--rd-line-strong); }
+/* 2026-12-02 사용자 요청: 메뉴 관리 머리 버튼(표 보기·사진 카드·레시피 보기·레시피 수정·완제품)도 '식자재 추가'와 같은 크기·여백 → 글자 위치가 같다 */
+.rd.rd-page .menu-manager-panel__header :is(.workspace-view-switch, .menu-manager-panel__actions) button { min-height: 34px; padding: 0 12px; border: 1px solid; display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
 .rd.rd-page .menu-manager-save-button { min-height: 40px; padding: 0 18px; border: 1px solid; --rd-btn-bg: var(--rd-green); --rd-btn-fg: #fff; --rd-btn-line: var(--rd-green); --rd-btn-hover-bg: var(--rd-green-dark); --rd-btn-hover-fg: #fff; }
 .rd.rd-page .menu-manager-empty { padding: 28px 20px; color: var(--rd-muted); text-align: center; }
 .rd.rd-page a:not(.rd-btn) { color: var(--rd-blue); }

@@ -46,7 +46,12 @@ export const menuGubunOptions = [
 
 export type EditableMenuIngredientItem = MenuIngredientItem & {
   row_id: string
+  /** 목록에 없는 식재료: 저장할 때 이 이름으로 본사 식자재를 새로 만든 뒤 ingredient_id를 채운다(2026-12-02) */
+  new_ingredient_name?: string
 }
+
+/** 이름 비교용: 띄어쓰기·대소문자 무시 */
+export const ingredientNameKey = (value: string) => value.replace(/\s+/g, '').toLowerCase()
 
 const foodTypeByMealCategory: Record<(typeof mealCategoryOptions)[number], number> = {
   한식: 1,
@@ -188,6 +193,7 @@ export function createEmptyMenuItemWithNextId(menuItems: MenuManagerItem[], sele
     like: 'N',
     meal_plan_type: 0,
     calories_per_serving: 0,
+    no_recipe_yn: 'N',
   }
 }
 
@@ -312,6 +318,7 @@ export function buildMenuSavePayload(
       item.menu_gubun !== original.menu_gubun ||
       item.meal_plan_type !== original.meal_plan_type ||
       item.calories_per_serving !== original.calories_per_serving ||
+      (item.no_recipe_yn ?? 'N') !== (original.no_recipe_yn ?? 'N') ||
       item.created_at !== original.created_at ||
       (item.menu_img ?? '') !== (original.menu_img ?? '') ||
       (item.image_url ?? '') !== (original.image_url ?? '') ||
@@ -386,6 +393,7 @@ export function buildMenuSavePayload(
       menu_gubun: item.menu_gubun,
       meal_plan_type: item.meal_plan_type,
       calories_per_serving: item.calories_per_serving,
+      no_recipe_yn: item.no_recipe_yn === 'Y' ? 'Y' as const : 'N' as const,
       del_yn: 'N',
       created_at: item.created_at ?? '',
       menu_img: item.menu_img instanceof File ? item.menu_img : item.menu_img ?? item.image_url ?? '',

@@ -75,8 +75,10 @@ export default function MenuManagerTouch() {
             <option value="">분류</option>{m.ingredientCategoryOptions.map(option => <option key={option} value={option}>{option}</option>)}
           </TouchSelect>
           <IngredientSearchSelect options={item.category_name ? m.ingredientOptions.filter(o => o.category_name === item.category_name) : m.ingredientOptions}
-            placeholder="식자재 선택" selectedName={item.ingredient_name} value={item.ingredient_id} onChange={id => m.handleIngredientSelect(menu.menu_id, item.row_id, id)} />
+            placeholder="식자재 선택" selectedName={item.ingredient_name} value={item.ingredient_id} onChange={id => m.handleIngredientSelect(menu.menu_id, item.row_id, id)}
+            onCreate={name => m.handleIngredientCreate(menu.menu_id, item.row_id, name)} />
         </div>
+        {item.new_ingredient_name && <p className="mm-hint">새 식재료 — 저장하면 본사 식자재로 만들어집니다.</p>}
         <div className="mm-ings__qty">
           <input type="text" inputMode="decimal" aria-label="1인분 필요량" value={item.required_qty} onChange={e => m.handleIngredientNumberChange(menu.menu_id, item.row_id, 'required_qty', e.target.value.replace(/[^0-9.]/g, ''))} />
           <TouchSelect aria-label="단위" value={item.qty_unit ?? ''} onChange={e => m.handleIngredientTextChange(menu.menu_id, item.row_id, 'qty_unit', e.target.value)}>
@@ -85,6 +87,13 @@ export default function MenuManagerTouch() {
         </div>
       </li>)}</ul>
       <button type="button" className="t-btn is-soft is-block" onClick={m.handleAddIngredient}><span aria-hidden="true">＋</span>식자재 추가</button>
+      {/* 2026-12-02 메뉴를 만드는 단계에서 완제품·레시피 없는 메뉴를 정한다 */}
+      <button type="button" className="t-btn is-soft is-block" onClick={m.handleApplyFinishedProduct}>완제품(메뉴와 같은 이름 식재료 1개/1인)</button>
+      <label className="mm-no-recipe">
+        <input type="checkbox" checked={menu.no_recipe_yn === 'Y'} onChange={e => m.handleNoRecipeChange(menu.menu_id, e.target.checked)} />
+        <b>레시피 없는 메뉴</b>
+        <span className="mm-no-recipe__desc">발주, 재고와 무관한 식재료를 적용합니다.<br />완제품은 위 완제품을 클릭해주세요.</span>
+      </label>
       {m.alert && <p className={`t-msg ${m.alert.type === 'error' ? 'is-error' : 'mm-ok'}`} role="status" onClick={() => m.setAlert(null)}>{m.alert.message}</p>}
     </div>
     <div className="mm-panel__actions">

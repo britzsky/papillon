@@ -78,6 +78,8 @@ export type MenuManagerItem = {
   like?: string
   meal_plan_type: number
   calories_per_serving?: number
+  /** 레시피 없는 메뉴 표시(발주·재고와 무관, 식재료 없이 식단 저장 가능) */
+  no_recipe_yn?: 'Y' | 'N'
   menu_cost_per_person?: number
   menu_cost_reason?: string
   menu_cost_complete?: boolean
@@ -284,6 +286,8 @@ export type MenuSavePayload = {
     image_file_id?: string
     meal_plan_type: number
     calories_per_serving?: number
+    /** 레시피 없는 메뉴(발주·재고와 무관, 2026-12-02 메뉴 관리에서도 지정) */
+    no_recipe_yn?: 'Y' | 'N'
   }>
   menu_details: Array<{
     recipe_id?: string
@@ -634,6 +638,7 @@ function normalizeMenu(record: RawRecord, index: number): MenuManagerItem {
     like: asText(record.like ?? record.LIKE ?? record.is_like ?? record.isLike, 'N'),
     meal_plan_type: asNumber(record.meal_plan_type ?? record.mealPlanType, 0),
     calories_per_serving: asNumber(record.calories_per_serving ?? record.caloriesPerServing),
+    no_recipe_yn: asText(record.no_recipe_yn) === 'Y' ? 'Y' : 'N',
     menu_cost_reason: asText(record.menu_cost_reason),
     menu_cost_per_person: asNumber(record.menu_cost_per_person ?? record.menuCostPerPerson),
     menu_cost_complete:
@@ -1236,6 +1241,25 @@ export async function saveMenuManager(payload: MenuSavePayload) {
   }
 
   return parseResponseBody(response)
+}
+
+/**
+ * 메뉴 관리에서 목록에 없는 식재료를 본사 식자재로 새로 만든다(완제품 버튼·'새 식재료로 쓰기', 2026-12-02).
+ * 본사 식자재 마스터 화면과 같은 API·같은 ID 방식(ING+시각)을 쓴다. 단가·카테고리는 식자재 마스터에서 채운다.
+ */
+export async function createHqIngredient(name: string, baseUnit: string): Promise<IngredientOption> {
+  const ingredientId = `ING${Date.now()}${Math.floor(Math.random() * 10)}`
+  const response = await fetch(buildApiUrl('/v2/ingredients'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      ingredient_id: ingredientId, ingredient_name: name, category_name: '', storage_type: 'ROOM',
+      base_unit: baseUnit, order_unit: baseUnit, convert_value: 1, note: '메뉴 관리에서 추가', user_id: getLocalUserId(),
+    }),
+  })
+  const result = await response.json().catch(() => ({})) as { message?: string }
+  if (!response.ok) throw new Error(result.message ?? `'${name}' 식재료를 만들지 못했습니다.`)
+  return { ingredient_id: ingredientId, ingredient_name: name, ingredient_name_std: name, category_name: '', base_unit: baseUnit, menu_usage_count: 0 }
 }
 
 export async function saveLikeMenu(menuId: string, like: 'Y' | 'N') {
