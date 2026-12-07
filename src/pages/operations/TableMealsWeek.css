@@ -183,6 +183,7 @@
   .rd .tmw-kcal__head .tmw-side-card__title { flex: 1; margin: 0; white-space: nowrap; }
   .rd .tmw .tmw-kcal__arrow { width: 26px; height: 26px; min-height: 0; padding: 0; --rd-fs: 18px; font-weight: 700;
     --rd-btn-radius: 999px; --rd-btn-bg: transparent; --rd-btn-fg: var(--rd-ink); --rd-btn-hover-bg: var(--rd-bg); --rd-btn-hover-fg: var(--tmw-orange); }
+  .rd .tmw-kcal__arrow-space { width: 26px; flex: none; }
   .rd .tmw-kcal__table { width: 100%; border-collapse: collapse; }
   .rd .tmw-kcal__table th, .rd .tmw-kcal__table td { padding: 7px 2px; --rd-fs: 12px; text-align: center; }
   .rd .tmw-kcal__table thead th { color: var(--rd-ink); font-weight: 800; }

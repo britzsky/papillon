@@ -114,10 +114,6 @@ function TableMealsManager({ shell = 'pc' }: { shell?: 'pc' | 'tablet' }) {
     setSelectedTableMonth(week.month)
     setAutoWeekValue(week.week)
   }
-  const shiftWeek = (days: number) => {
-    const start = selectedAutoWeek?.dates[0]
-    if (start) goToDate(new Date(start.getFullYear(), start.getMonth(), start.getDate() + days))
-  }
   // 처음엔 오늘이 든 주(이어서 만들던 식단이 있으면 그 주를 그대로 둔다)
   useEffect(() => {
     let hasDraft = false
@@ -486,7 +482,7 @@ function TableMealsManager({ shell = 'pc' }: { shell?: 'pc' | 'tablet' }) {
               </section> : null}
               {tablet ? null : <QuickMenuCard items={quickItems} />}
               {!showDraft ? <WeekCaloriesCard days={selectedTableMeal ? tableMealDetailDays : []} slots={sheetRows} mainSlots={sheetRows.filter(row => mainRowIds.has(row.id))}
-                onPrev={() => shiftWeek(-7)} onNext={() => shiftWeek(7)} wide={tablet} /> : null}
+                wide={tablet} /> : null}
             </aside>
           </div>
           </div>

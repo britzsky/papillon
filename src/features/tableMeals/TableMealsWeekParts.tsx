@@ -187,23 +187,33 @@ export function QuickMenuCard({ items }: { items: QuickItem[] }) {
 /** 칸(요일·식사)의 1인분 열량 합계. 등록 안 된 메뉴는 빼고 더한다 */
 const kcalOf = (menus: { calories_per_serving?: number }[]) => menus.reduce((sum, menu) => sum + (Number(menu.calories_per_serving) > 0 ? Number(menu.calories_per_serving) : 0), 0)
 
-/** 주간 식사 칼로리 — 요일 × 본식(조식·중식·석식 등). 열마다 가장 높은 값은 주황, 가장 낮은 값은 파랑. 아래에 주간 합계·하루 평균(간식 포함) */
+/** 같은 식사 키가 두 줄이면(기본 줄의 오후·저녁 간식 = snack) 한 번만 센다 */
+const uniqueKeys = <T extends { key: string }>(rows: T[]) => rows.filter((row, index) => rows.findIndex(other => other.key === row.key) === index)
+
+/**
+ * 주간 식사 칼로리 — 요일 × 본식(조식·중식·석식 등). 열마다 가장 높은 값은 주황, 가장 낮은 값은 파랑. 아래에 주간 합계·하루 평균(간식 포함).
+ * 2026-12-07(사용자 요청): 화살표는 주 이동이 아니라 식사 ↔ 간식 칼로리 전환. 이 주에 간식 메뉴가 없으면 화살표 없음(주 이동은 위 주 고르기).
+ */
 type SlotLike = Pick<MealSlotRow, 'id' | 'key' | 'label'>
-export function WeekCaloriesCard({ days, slots, mainSlots, onPrev, onNext, wide = false }: {
+export function WeekCaloriesCard({ days, slots, mainSlots, wide = false }: {
   days: TableMealsDetailDay[]
   slots: SlotLike[]
   mainSlots: SlotLike[]
-  onPrev: () => void
-  onNext: () => void
   /** 태블릿(시안): 판 아래 가로 카드 — 줄 = 식사, 칸 = 요일, 오른쪽에 주간 총·하루 평균 */
   wide?: boolean
 }) {
-  const table = days.map(day => ({ day, values: mainSlots.map(slot => kcalOf(day.meals[slot.key] ?? [])) }))
-  const columnStats = mainSlots.map((_, col) => {
+  const mainIds = new Set(mainSlots.map(slot => slot.id))
+  const snackSlots = uniqueKeys(slots.filter(slot => !mainIds.has(slot.id)))
+  const hasSnack = days.some(day => snackSlots.some(slot => (day.meals[slot.key] ?? []).length > 0))
+  const [snackView, setSnackView] = useState(false)
+  const showSnack = snackView && hasSnack
+  const columns = showSnack ? snackSlots : mainSlots
+  const table = days.map(day => ({ day, values: columns.map(slot => kcalOf(day.meals[slot.key] ?? [])) }))
+  const columnStats = columns.map((_, col) => {
     const values = table.map(row => row.values[col]).filter(value => value > 0)
     return { max: values.length > 1 ? Math.max(...values) : -1, min: values.length > 1 ? Math.min(...values) : -1 }
   })
-  const dayTotals = days.map(day => kcalOf(slots.flatMap(slot => day.meals[slot.key] ?? [])))
+  const dayTotals = days.map(day => kcalOf(uniqueKeys(showSnack ? snackSlots : slots).flatMap(slot => day.meals[slot.key] ?? [])))
   const total = dayTotals.reduce((sum, value) => sum + value, 0)
   const servedDays = dayTotals.filter(value => value > 0).length
   const fmt = (value: number) => Math.round(value).toLocaleString('ko-KR')
@@ -223,24 +233,26 @@ export function WeekCaloriesCard({ days, slots, mainSlots, onPrev, onNext, wide 
       </div>
     </div>}
   </section>
-  return <section className="tmw-card tmw-side-card tmw-kcal" aria-label="주간 식사 칼로리">
+  const title = showSnack ? '주간 간식 칼로리' : '주간 식사 칼로리'
+  const toggle = hasSnack ? <button type="button" className="tmw-kcal__arrow" aria-label={showSnack ? '식사 칼로리 보기' : '간식 칼로리 보기'} onClick={() => setSnackView(!showSnack)}>{showSnack ? '‹' : '›'}</button> : <span className="tmw-kcal__arrow-space" aria-hidden="true" />
+  return <section className="tmw-card tmw-side-card tmw-kcal" aria-label={title}>
     <div className="tmw-kcal__head">
-      <button type="button" className="tmw-kcal__arrow" aria-label="이전 주" onClick={onPrev}>‹</button>
-      <h2 className="tmw-side-card__title">주간 식사 칼로리</h2>
-      <button type="button" className="tmw-kcal__arrow" aria-label="다음 주" onClick={onNext}>›</button>
+      {showSnack ? toggle : <span className="tmw-kcal__arrow-space" aria-hidden="true" />}
+      <h2 className="tmw-side-card__title">{title}</h2>
+      {showSnack ? <span className="tmw-kcal__arrow-space" aria-hidden="true" /> : toggle}
     </div>
     {days.length === 0 || mainSlots.length === 0 ? <p className="tmw-side-card__empty">이 주 식단표가 없어요.</p> : <>
       <table className="tmw-kcal__table">
-        <thead><tr><th scope="col"><span className="rd-sr-only">요일</span></th>{mainSlots.map(slot => <th key={slot.id} scope="col">{slot.label}</th>)}</tr></thead>
+        <thead><tr><th scope="col"><span className="rd-sr-only">요일</span></th>{columns.map(slot => <th key={slot.id} scope="col">{slot.label}</th>)}</tr></thead>
         <tbody>{table.map(({ day, values }) => <tr key={day.key}>
           <th scope="row">{day.weekday || day.date.slice(5)}</th>
-          {values.map((value, col) => <td key={mainSlots[col].id} className={value > 0 && value === columnStats[col].max ? 'is-high' : value > 0 && value === columnStats[col].min ? 'is-low' : undefined}>
+          {values.map((value, col) => <td key={columns[col].id} className={value > 0 && value === columnStats[col].max ? 'is-high' : value > 0 && value === columnStats[col].min ? 'is-low' : undefined}>
             {value > 0 ? fmt(value) : '-'}</td>)}
         </tr>)}</tbody>
       </table>
       <div className="tmw-kcal__tiles">
-        <div><span>주간 총<br />칼로리</span><strong>{fmt(total)}<small>kcal</small></strong></div>
-        <div><span>하루 평균<br />칼로리</span><strong>{fmt(servedDays ? total / servedDays : 0)}<small>kcal</small></strong></div>
+        <div><span>{showSnack ? '간식 ' : '주간 '}총<br />칼로리</span><strong>{fmt(total)}<small>kcal</small></strong></div>
+        <div><span>{showSnack ? '간식 ' : ''}하루 평균<br />칼로리</span><strong>{fmt(servedDays ? total / servedDays : 0)}<small>kcal</small></strong></div>
       </div>
       <p className="tmw-side-card__note">등록된 1인분 열량 합계 · 높음 <b className="is-high">주황</b> · 낮음 <b className="is-low">파랑</b></p>
     </>}
