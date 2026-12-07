@@ -7,8 +7,6 @@ import TouchLayout from '../../mobile/TouchLayout'
 import WorkflowBar from '../../components/WorkflowBar'
 import DeadlineAlertSlot from '../../components/DeadlineAlertSlot'
 import SupplierOrderPrint from './SupplierOrderPrint'
-import InspectionPrint from './InspectionPrint'
-import { flushSync } from 'react-dom'
 import { buildApiUrl } from '../../config/api'
 import { ORDER_STATUS_LABELS as labels, RECEIVABLE_STATUSES, UNCERTAIN_STATUSES, closedByShortage, remainingQty, usePurchaseOrders, type OrderItem, type PurchaseOrder } from '../../features/order/usePurchaseOrders'
 import { SHORTAGE_SOURCES, deliveryLabel, type ShortageSource } from '../../api/receiving'
@@ -35,7 +33,8 @@ const inspectedText = (value?: string | null) => { const v = String(value || '')
 /**
  * 발주서·입고(PC, 2026-10-15 개편 — 시안 ③). 조회·접수 재조회·입고 확정 로직은 features/order/usePurchaseOrders(터치 화면과 공용).
  * 이번 주 납품일 칸 → 공급사 확인 요망 띠 → 그날 발주서 목록 + 선택한 발주서(단계·품목·공급사 출고·받은 수량·입고).
- * 2026-10-29 검수: 검수서는 납품일 하루치를 공급사 구분 없이 한 번에 인쇄, 검수완료는 공급사 발주서별 → 검수완료 뒤에만 입고.
+ * 2026-10-29 검수: 검수완료는 공급사 발주서별 → 검수완료 뒤에만 입고.
+ * 2026-12-07 검수서 인쇄 없앰(사용자 결정: 현장은 공급사가 주는 품목리스트로 확인) → 품목표 '들어옴' 체크(받은 수량 0/남은 수량)로 화면에서 검수.
  */
 /** shell: 'tablet'이면 태블릿 틀(TouchLayout, 위 물방울 메뉴) 안에 같은 본문(2026-11-23 사용자 결정: 태블릿 발주서·입고 = 브라우저) */
 export default function PurchaseOrderManager({ shell = 'pc' }: { shell?: 'pc' | 'tablet' }) {
@@ -44,7 +43,7 @@ export default function PurchaseOrderManager({ shell = 'pc' }: { shell?: 'pc' | 
   const focusedId = params.get('purchase_order_id') || ''
   const {
     from, setFrom, to, setTo, status, setStatus, offset, setOffset, supplierId, setSupplierId, suppliers,
-    orders, selected, selectOrder, busy, message, load, reconcile, inspect, ordersForDelivery,
+    orders, selected, selectOrder, busy, message, load, reconcile, inspect,
     receiptDate, setReceiptDate, receiptQuantity, setReceiptQuantity, receive,
     leftoverQty, leftoverChoice, setLeftoverChoice, shortageLines, shortageForm, setShortageForm, shortageNotice, setShortageNotice, cancelShortage,
     ingredients, receiptChoice, setReceiptChoice, needsIngredient,
@@ -74,25 +73,6 @@ export default function PurchaseOrderManager({ shell = 'pc' }: { shell?: 'pc' | 
     ].filter(p => p.n)
     return { date, pills }
   })
-
-  // 검수서 인쇄: 고른 납품일(없으면 선택한 발주서의 납품일, 그것도 없으면 오늘) 하루치를 공급사 구분 없이 한 장으로
-  const [inspection, setInspection] = useState<{ date: string; orders: PurchaseOrder[] } | null>(null)
-  const [printError, setPrintError] = useState('')
-  const inspectionDay = activeDay || selected?.requested_delivery_date || today
-  const printInspection = async () => {
-    setPrintError('')
-    try {
-      const list = await ordersForDelivery(inspectionDay)
-      if (!list.length) { setPrintError(`${shortDate(inspectionDay)} 납품 예정 발주서 없음`); return }
-      flushSync(() => setInspection({ date: inspectionDay, orders: list }))
-      // PDF로 저장할 때 파일 이름 = 브라우저 제목 → '고객사명_검수서_납품일자'(2026-11-25 사용자 요청). 인쇄 창을 닫으면 원래 제목으로
-      const name = (list[0]?.account_name || localStorage.getItem('account_name') || accountId).replace(/[\\/:*?"<>|]+/g, ' ').trim()
-      const previousTitle = document.title
-      document.title = `${name}_검수서_${inspectionDay}`
-      try { window.print() } finally { document.title = previousTitle }
-    } catch (error) { setPrintError(error instanceof Error ? error.message : '검수서를 불러오지 못했습니다.') }
-    finally { setInspection(null) }
-  }
 
   // 공급사 확인 요망 띠: 저장된 업무 알림 중 공급사 출고·삭제 알림(배치가 매시간 갱신)
   const [notices, setNotices] = useState<Notice[]>([])
@@ -164,7 +144,10 @@ export default function PurchaseOrderManager({ shell = 'pc' }: { shell?: 'pc' | 
   const shortageCount = shortageLines(selected).length
   const waitingAfter = selected ? selected.items.filter(item => leftoverChoice(item) === 'WAIT' && leftoverQty(item) > 0).length : 0
   const inspected = Boolean(selected?.inspected_at)
-  const note = !selected ? '' : !receivable ? '' : !inspected ? '물건이 도착하면 검수서로 확인하고 검수완료를 눌러 주세요' : changedCount ? `공급사가 주문과 다른 수량을 출고한 품목 ${changedCount}개 · 받은 수량을 출고 수량으로 미리 채워뒀어요` : shippedCount && shippedCount === live.length ? '주문한 수량 그대로 출고됐어요' : '물건이 도착하면 받은 수량만 확인해 주세요'
+  // 화면 검수: 아직 받을 것이 남은 품목 중 '들어옴'(받은 수량 > 0) 개수
+  const checkable = selected ? selected.items.filter(item => remainingQty(item) > 0) : []
+  const arrivedCount = checkable.filter(item => Number(receiptQuantity(item)) > 0).length
+  const note = !selected ? '' : !receivable ? '' : !inspected ? '공급사 품목리스트와 맞춰 보고 안 온 품목은 체크를 푼 뒤 검수완료를 눌러 주세요' : changedCount ? `공급사가 주문과 다른 수량을 출고한 품목 ${changedCount}개 · 받은 수량을 출고 수량으로 미리 채워뒀어요` : shippedCount && shippedCount === live.length ? '주문한 수량 그대로 출고됐어요' : '물건이 도착하면 받은 수량만 확인해 주세요'
 
   const content = <>
     <div className="rd rd-recv">
@@ -173,7 +156,6 @@ export default function PurchaseOrderManager({ shell = 'pc' }: { shell?: 'pc' | 
         <div className="rd-recv__head-actions">
           {accountId ? <Link className="rd-btn" to={`/inventory/account?${new URLSearchParams({ account_id: accountId })}`}>재고·직접구매 등록</Link> : null}
           {selected ? <button type="button" className="rd-btn" disabled={busy} title="선택한 공급사 발주서 인쇄" onClick={() => window.print()}>발주서 인쇄</button> : null}
-          {accountId ? <button type="button" className="rd-btn" disabled={busy} title="이 날 납품되는 모든 공급사 발주서를 한 장의 검수서로 인쇄" onClick={() => void printInspection()}>검수서 인쇄 ({shortDate(inspectionDay)} 납품)</button> : null}
         </div>
         <DeadlineAlertSlot />
       </header>
@@ -218,7 +200,6 @@ export default function PurchaseOrderManager({ shell = 'pc' }: { shell?: 'pc' | 
         <label className="rd-recv__field is-select"><span className="rd-sr-only">공급사</span><select aria-label="공급사" value={supplierId} onChange={e => { setSupplierId(e.target.value); setOffset(0) }}><option value="">공급사 · 전체</option>{suppliers.map(sp => <option key={sp.id} value={sp.id}>{sp.name}</option>)}</select></label>
         <button type="button" className="rd-btn is-primary rd-recv__search" onClick={() => { setDay(''); void load() }} disabled={busy}>조회</button>
       </section>
-      {printError ? <p className="rd-recv__message rd-text-warn" role="alert">{printError}</p> : null}
       {message && <p className="rd-recv__message" role="status">{message}
         {/* 업무 순서 ③→④: 입고를 반영하면 재고로 */}
         {message.startsWith('실제 입고수량을 재고에 반영') ? <> <Link className="rd-link" to={`/inventory/account?${new URLSearchParams({ account_id: accountId })}`}>다음: 재고 보기 →</Link></> : null}</p>}
@@ -253,16 +234,20 @@ export default function PurchaseOrderManager({ shell = 'pc' }: { shell?: 'pc' | 
           </div> : null}
           {shipment?.id === selectedId && shipment.error ? <p className="rd-text-warn rd-fs-sm">{shipment.error}</p> : null}
           <div className="rd-recv__table"><table>
-            <thead><tr><th>상품</th><th className="is-num">주문</th><th className="is-num">공급사 출고</th><th className="is-num">이미 입고</th><th className="is-num">받은 수량</th><th>남는 수량</th></tr></thead>
+            <thead><tr><th className="rd-recv__arrived">들어옴</th><th>상품</th><th className="is-num">주문</th><th className="is-num">공급사 출고</th><th className="is-num">이미 입고</th><th className="is-num">받은 수량</th><th>남는 수량</th></tr></thead>
             <tbody>{rows.map((item, index) => { const line = lineOf(item.client_ord_item); const diff = line?.state === 'SHIPPED' && Number(line.shipped_qty) !== Number(item.order_qty)
               const shortage = Number(item.shortage_order_qty || 0), left = receivable ? leftoverQty(item) : 0
               const groupStart = grouped && (index === 0 || groupKey(rows[index - 1]) !== groupKey(item))
               const groupItems = groupStart ? rows.filter(r => groupKey(r) === groupKey(item)) : []
-              return <Fragment key={item.client_ord_item}>{groupStart ? <tr className="rd-recv__group"><td colSpan={6}>
+              return <Fragment key={item.client_ord_item}>{groupStart ? <tr className="rd-recv__group"><td colSpan={7}>
                 <b>{deliveryLabel(item.delivery_type)}</b> <span className="rd-muted">{groupItems.length}품목{item.delivery_type && item.delivery_type !== 'CENTER' ? ' · 센터 배송과 따로 올 수 있어요' : ''}</span>
                 {receivable ? <button type="button" className="rd-btn is-ghost" onClick={() => groupItems.forEach(r => setReceiptQuantity(r, '0'))}>이 묶음 아직 안 옴 (받은 수량 0)</button> : null}
               </td></tr> : null}
               <tr className={diff || line?.state === 'DELETED' ? 'is-diff' : ''}>
+                <td className="rd-recv__arrived">{remainingQty(item) > 0
+                  ? <input type="checkbox" aria-label={`${item.product_name} 들어옴`} disabled={!receivable} checked={Number(receiptQuantity(item)) > 0}
+                    onChange={e => setReceiptQuantity(item, e.target.checked ? String(remainingQty(item)) : '0')} />
+                  : <span className="rd-muted" title={Number(item.received_order_qty) > 0 ? '이미 입고' : '결품·취소'}>{Number(item.received_order_qty) > 0 ? '✓' : '—'}</span>}</td>
                 <td><strong>{item.product_name}</strong><FavoriteProductHeart accountId={accountId} supplierProductId={item.supplier_product_id} productName={item.product_name} favorite={item.favorite_yn === 'Y'} />
                   <small className="rd-muted">{item.supplier_item_code} · <OrderStatusBadge status={item.item_status} label={labels[item.item_status] || item.item_status} /></small>
                   {!needsIngredient(item)
@@ -302,16 +287,16 @@ export default function PurchaseOrderManager({ shell = 'pc' }: { shell?: 'pc' | 
           <div className="rd-recv__actions">
             <span className={`rd-fs-sm ${changedCount ? 'rd-text-warn' : shippedCount ? 'rd-text-ok' : 'rd-muted'}`}>{note}</span>
             {receivable ? <label className="rd-fs-sm rd-recv__date">실입고일<input className="rd-input" type="date" value={receiptDate} onChange={e => setReceiptDate(e.target.value)} /></label> : null}
-            {receivable && !inspected ? <button type="button" className="rd-btn is-primary" disabled={busy} title="검수서로 물건을 확인했으면 누르세요. 이 공급사 발주서만 검수완료됩니다." onClick={() => void inspect(true)}>검수완료</button> : null}
+            {receivable && !inspected ? <button type="button" className="rd-btn is-primary" disabled={busy} title="들어온 품목을 체크했으면 누르세요. 이 공급사 발주서만 검수완료됩니다." onClick={() => void inspect(true)}>검수완료 · 들어옴 {arrivedCount}/{checkable.length}</button> : null}
             {receivable && inspected ? <button type="button" className="rd-btn is-ghost" disabled={busy} onClick={async () => { if ((await confirmDialog(`${selected.supplier_name} 검수완료를 취소할까요? 취소하면 다시 검수완료할 때까지 입고할 수 없습니다.`))) void inspect(false) }}>검수 취소</button> : null}
             {receivable && shortageCount && receivingCount && !inspected ? <button type="button" className="rd-btn" disabled={busy} title="공급사가 미리 알려 준 결품 등 · 검수 전에도 확정할 수 있어요" onClick={() => void receive(true)}>결품만 확정</button> : null}
             <button type="button" className={`rd-btn${inspected || !receivable || (shortageCount && !receivingCount) ? ' is-primary' : ''}`} disabled={busy || !receivable || (receivingCount > 0 && !inspected) || (!receivingCount && !shortageCount)} title={receivable && receivingCount && !inspected ? '검수완료 후 입고할 수 있어요' : undefined} onClick={() => void receive()}>
               {!receivable ? (closedByShortage(selected) ? '결품으로 마감' : labels[selected.status] || selected.status) : !receivingCount && shortageCount ? '결품 확정' : !inspected ? '검수완료 후 입고' : shortageCount ? '받은 수량 입고 + 결품 확정' : '받은 수량대로 입고'}</button>
           </div>
-          {receivable ? <p className="rd-muted rd-fs-xs">받은 수량은 남은 수량(주문 − 이미 입고 − 결품)으로 채워져요. 실제와 다르면 고치고, 남는 수량은 <b>배송 대기</b>(나중에 옴) 또는 <b>결품</b>(안 옴)을 골라 주세요.{waitingAfter ? ` 배송 대기 ${waitingAfter}품목은 입고 예정으로 남아요.` : ''}</p> : null}
+          {receivable ? <p className="rd-muted rd-fs-xs">받은 수량은 남은 수량(주문 − 이미 입고 − 결품)으로 채워져요. 안 온 품목은 <b>들어옴</b> 체크를 풀고(받은 수량 0), 수량이 다르면 고치고, 남는 수량은 <b>배송 대기</b>(나중에 옴) 또는 <b>결품</b>(안 옴)을 골라 주세요.{waitingAfter ? ` 배송 대기 ${waitingAfter}품목은 입고 예정으로 남아요.` : ''}</p> : null}
         </> : <p className="rd-order__empty">왼쪽에서 발주서를 고르면 품목과 입고를 여기서 처리할 수 있어요.</p>}</section>
       </div>
     </div>
   </>
-  return <div className="purchase-orders">{shell === 'tablet' ? <TouchLayout title="발주서·입고 관리" pcContent><WorkflowBar />{content}</TouchLayout> : <TopMenuLayout title="발주서·입고 관리">{content}</TopMenuLayout>}{inspection ? <InspectionPrint date={inspection.date} orders={inspection.orders} accountId={accountId} /> : selected && <SupplierOrderPrint order={selected} accountId={accountId} labels={labels} />}</div>
+  return <div className="purchase-orders">{shell === 'tablet' ? <TouchLayout title="발주서·입고 관리" pcContent><WorkflowBar />{content}</TouchLayout> : <TopMenuLayout title="발주서·입고 관리">{content}</TopMenuLayout>}{selected && <SupplierOrderPrint order={selected} accountId={accountId} labels={labels} />}</div>
 }

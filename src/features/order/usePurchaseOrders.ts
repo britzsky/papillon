@@ -131,12 +131,6 @@ export function usePurchaseOrders(accountId: string, focusedId: string, focusMod
     } catch (error) { setMessage(error instanceof Error ? error.message : '검수 처리 실패') }
     finally { setBusy(false) }
   }
-  /** 검수서 인쇄용: 납품일 하루치 발주서(공급사 구분 없이, 실패·취소 제외) */
-  const ordersForDelivery = async (date: string) => {
-    const result = await request(`/Procurement/Orders?${new URLSearchParams({ account_id: accountId, delivery_date: date, limit: '200' })}`)
-    return (result.orders as PurchaseOrder[]).filter(order => !['FAILED', 'CANCELED'].includes(order.status))
-  }
-
   /** 이번 입고 수량: 직접 고친 값, 없으면 미입고 잔량(주문량 − 기입고) */
   const receiptQuantity = (item: OrderItem) => quantities[item.client_ord_item] ?? String(remainingQty(item))
   const setReceiptQuantity = (item: OrderItem, value: string) => setQuantities(current => ({ ...current, [item.client_ord_item]: value }))
@@ -152,7 +146,7 @@ export function usePurchaseOrders(accountId: string, focusedId: string, focusMod
       ...(needsIngredient(item) ? { ingredient_id: receiptChoice(item).ingredient_id, ...(Number(receiptChoice(item).per_unit) > 0 ? { base_qty_per_order_unit: Number(receiptChoice(item).per_unit) } : {}) } : {}) }))
     if (!items.length && !shortages.length) { setMessage('이번에 실제 입고된 수량을 입력해 주세요.'); return }
     // 입고는 검수완료 뒤에만. 결품만 확정(공급사가 먼저 연락 등)은 검수 전에도 된다
-    if (items.length && !selected.inspected_at) { setMessage('검수완료 전 · 검수서로 확인 후 검수완료 요망'); return }
+    if (items.length && !selected.inspected_at) { setMessage('검수완료 전 · 들어온 품목 확인 후 검수완료 요망'); return }
     const signature = JSON.stringify({ order: selected.purchase_order_id, receiptDate, items })
     if (receiptRequest.current?.signature !== signature) receiptRequest.current = { signature, key: newRequestKey() }
     setBusy(true)
@@ -193,7 +187,7 @@ export function usePurchaseOrders(accountId: string, focusedId: string, focusMod
 
   return {
     from, setFrom, to, setTo, status, setStatus, offset, setOffset, supplierId, setSupplierId, suppliers,
-    orders, selected, selectOrder, busy, message, load, reconcile, inspect, ordersForDelivery,
+    orders, selected, selectOrder, busy, message, load, reconcile, inspect,
     receiptDate, setReceiptDate, receiptQuantity, setReceiptQuantity, receive,
     leftoverQty, leftoverChoice, setLeftoverChoice, shortageLines, shortageForm, setShortageForm, shortageNotice, setShortageNotice, cancelShortage,
     ingredients, receiptChoice, setReceiptChoice, needsIngredient,
