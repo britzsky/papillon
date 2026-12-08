@@ -70,18 +70,19 @@ export const majorMenus: MajorMenu[] = [
       { label: '내 주문', to: '/mall/orders' },
     ],
   },
-  {
-    // 더채움 유통(2026-11-02): 본사가 유통 관리자로 협력사·상품을 관리
-    key: 'distribution',
-    label: '협력사 관리',
-    basePaths: ['/distribution'],
-    items: [
-      { label: '주문 관리', to: '/distribution/orders', exact: true },
-      { label: '상품 관리', to: '/distribution/products', exact: true },
-      { label: '거래처 결제 설정', to: '/distribution/accounts', exact: true },
-      { label: '협력사·기본 설정', to: '/distribution/partners', exact: true },
-    ],
-  },
+  // 2026-12-08 더채움몰과 함께 숨김(사용자 요청 — 주석 처리). 라우트(/distribution/**)는 그대로라 주소로는 열린다. 살리려면 주석만 풀면 된다.
+  // {
+  //   // 더채움 유통(2026-11-02): 본사가 유통 관리자로 협력사·상품을 관리
+  //   key: 'distribution',
+  //   label: '협력사 관리',
+  //   basePaths: ['/distribution'],
+  //   items: [
+  //     { label: '주문 관리', to: '/distribution/orders', exact: true },
+  //     { label: '상품 관리', to: '/distribution/products', exact: true },
+  //     { label: '거래처 결제 설정', to: '/distribution/accounts', exact: true },
+  //     { label: '협력사·기본 설정', to: '/distribution/partners', exact: true },
+  //   ],
+  // },
   {
     key: 'headquarters',
     label: '본사관리',
