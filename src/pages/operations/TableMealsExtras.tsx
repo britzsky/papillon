@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { getBudgetSummary, priceTierOf, won, type AccountTemplates, type BudgetSummary, type MealPlanTemplate } from '../../api/mealPlanTemplates'
-import { getTableMealsDetailList, getTableMealsList, type AccountMealConfiguration, type AccountOption, type MenuManagerItem, type TableMealsDetailItem, type TableMealsItem } from '../../api/operations'
+import { getTableMealsDetailList, getTableMealsList, menuBudgetOf, type AccountMealConfiguration, type AccountOption, type MenuManagerItem, type TableMealsDetailItem, type TableMealsItem } from '../../api/operations'
 import { getTableMealsQueryPeriod, type MealSlotRow } from '../../features/tableMeals/tableMealsView'
 import { AUTO_WEEKDAY_LABELS, getAutoMenuCost, type ExtractedMenuItem, type ParsedDay } from '../../features/tableMeals/useTableMealsWorkspace'
 import { mealPlanTypeOptions } from './menuManagerShared'
@@ -177,7 +177,7 @@ export function WeekBudgetBar({ days, slots, items, configuration }: {
     for (const slot of slots) {
       const list = items(day, slot)
       if (!list.length) continue
-      const slotBudget = configuration?.profiles.find(profile => profile.meal_slot_code === slot.code)?.budget_per_person ?? null
+      const slotBudget = menuBudgetOf(configuration?.profiles.find(profile => profile.meal_slot_code === slot.code)) ?? null
       const included = configuration?.profiles.find(profile => profile.meal_slot_code === slot.code)?.budget_source === 'INCLUDED_IN_DIET_PRICE'
       let slotCost = 0, specialCost = 0
       for (const item of list) {
@@ -233,7 +233,7 @@ export function SavedBudgetCard({ accountId, tableId, revision }: { accountId: s
     <h2 className="rd-h2">이번 주 식단가</h2>
     <dl className="tmx-saved__nums">
       <div><dt>식단가 총액</dt><dd>{won(s.budget_total)}</dd></div>
-      <div><dt>원가 총액</dt><dd>{won(s.cost_total)}</dd></div>
+      <div><dt>원가 총액{s.seasoning_total ? <small className="rd-muted"> (양념 {won(s.seasoning_total)} 포함)</small> : null}</dt><dd>{won(s.cost_total)}</dd></div>
       <div><dt>{s.balance < 0 ? '초과 금액' : '남은 금액'}</dt><dd className={s.balance < 0 ? 'tmx-text-over' : 'tmx-text-ok'}>{won(Math.abs(s.balance))}</dd></div>
     </dl>
     <p className="rd-fs-sm">{s.message}</p>

@@ -8,7 +8,7 @@ import { similarMenus } from './menuSimilarity'
 import PdfMenuRegisterModal from './PdfMenuRegisterModal'
 import PdfUnmatchedBulkModal from './PdfUnmatchedBulkModal'
 import AccountRecipeEditModal from './AccountRecipeEditModal'
-import { getAccountMenuDetailList, getAccountMenuManagerList } from '../../api/operations'
+import { getAccountMenuDetailList, getAccountMenuManagerList, menuBudgetOf } from '../../api/operations'
 import type { RecipeRequest } from '../../api/recipe'
 import { createPortal } from 'react-dom'
 import MenuRecommendations from './MenuRecommendations'
@@ -309,7 +309,8 @@ function TableMealsManager({ shell = 'pc' }: { shell?: 'pc' | 'tablet' }) {
                                       const lineKey = `${day.id}/${mealKey}/${itemIndex}`
                                       const pdfOverride = pdfMenuOverrides[`${selectedAccountId}/${day.id}/${mealKey}/${itemIndex}`]
                                       const known = mealItems.filter(i => i !== item && i.matchedMenu && !i.excluded).map(i => i.matchedMenu!)
-                                      const remainingBudget = profile?.budget_per_person != null && known.every(m => getAutoMenuCost(m) > 0) ? profile.budget_per_person - known.reduce((sum, m) => sum + getAutoMenuCost(m), 0) : undefined
+                                      const menuBudget = menuBudgetOf(profile)
+                                      const remainingBudget = menuBudget != null && known.every(m => getAutoMenuCost(m) > 0) ? menuBudget - known.reduce((sum, m) => sum + getAutoMenuCost(m), 0) : undefined
                                       const usedIds = new Set(known.map(m => m.menu_id))
                                       const relinked = Boolean(matchedMenu && (item.aliasMatched || pdfOverride) && normalizeMenuText(item.text) !== normalizeMenuText(matchedMenu.menu_name))
                                       const typeMismatch = matchedMenu && (matchedMenu.meal_plan_type ?? 0) !== expectedType
@@ -791,7 +792,7 @@ function TableMealsManager({ shell = 'pc' }: { shell?: 'pc' | 'tablet' }) {
                             </select>
                             <SpecialMenuInput listId="weekly-special-menus" menus={planMenus} menuId={setting?.special_menu_id} menuName={setting?.special_menu_name} label={`${formatDateLabel(date)} ${slot.label} 특식 메뉴`}
                               onChange={(menu) => updateWeeklyMealSetting(date, slot, { special_menu_id: menu?.menu_id, special_menu_name: menu?.menu_name })} />
-                            <small>{profile?.budget_per_person == null ? '단가 서버 계산' : `${Math.round(profile.budget_per_person).toLocaleString('ko-KR')}원`}</small>
+                            <small>{profile?.budget_per_person == null ? '단가 서버 계산' : `${Math.round(profile.budget_per_person).toLocaleString('ko-KR')}원${profile.seasoning_cost_per_person ? ` (양념 ${Math.round(profile.seasoning_cost_per_person).toLocaleString('ko-KR')}원 포함)` : ''}`}</small>
                           </td>
                         )
                       })}

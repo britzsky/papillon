@@ -12,7 +12,7 @@ import { type AppAlertState } from '../../components/AppAlert'
 import { type RecipeActionMenuState } from '../../components/RecipeActionMenu'
 import { type RecipeViewMode } from '../../components/RecipeViewModal'
 import { getHqMenuCosts, getTemplatesForAccount, getMealPlanTemplateDetail, saveMealPlanTemplate, type AccountTemplates, type HqMenuCost, type MealPlanTemplate, type MealPlanTemplateItem } from '../../api/mealPlanTemplates'
-import { getLikeMenuManagerList, saveLikeMenu, tableMealsId, getAccountOptions, getAccountMenuManagerList, getAccountMenuDetailList, getAccountMealSlots, getAccountMealConfiguration, getMenuManagerList, getMealPlanAnalysis, getTableMealsDetailList, getTableMealsList, saveTableMeals, countConfirmedMeals, type AccountOption, type AccountMealSlot, type AccountMealConfiguration, type MenuIngredientItem, type MenuManagerItem, type TableMealsDetailItem, type TableMealsItem, type TableMealsSavePayload } from '../../api/operations'
+import { getLikeMenuManagerList, saveLikeMenu, tableMealsId, getAccountOptions, getAccountMenuManagerList, getAccountMenuDetailList, getAccountMealSlots, getAccountMealConfiguration, getMenuManagerList, getMealPlanAnalysis, getTableMealsDetailList, getTableMealsList, saveTableMeals, countConfirmedMeals, menuBudgetOf, type AccountOption, type AccountMealSlot, type AccountMealConfiguration, type MenuIngredientItem, type MenuManagerItem, type TableMealsDetailItem, type TableMealsItem, type TableMealsSavePayload } from '../../api/operations'
 import { type RecipeRequest } from '../../api/recipe'
 import { requestAiTableMealsMatch } from '../../api/ai'
 import { getIngredientStockStatus } from '../../utils/ingredientStockStatus'
@@ -340,7 +340,7 @@ export function buildConfiguredAutoTableMealsResult(
           snackMenus,
           usedMenuIds,
           dayIndex * 10 + slotIndex,
-          profile?.budget_per_person ?? Number.POSITIVE_INFINITY,
+          menuBudgetOf(profile) ?? Number.POSITIVE_INFINITY,
           dailyUsed,
         )
         meals[slot.key] = snack ? [{ text: snack.menu_name, matchedMenu: snack }] : []
@@ -350,7 +350,7 @@ export function buildConfiguredAutoTableMealsResult(
       const foodType = weeklySetting?.food_type ?? profile?.default_food_type ?? (slot.code === 2 ? lunchFoodType : AUTO_KOREAN_FOOD_TYPE)
       const jjajangMenus = slotMenus.filter(isJjajangMenu)
       const preferredMenu = slot.code === 2 && isThursday && foodType === AUTO_CHINESE_FOOD_TYPE
-        ? pickRotatingMenu(jjajangMenus, usedMenuIds, dayIndex, profile?.budget_per_person ?? Number.POSITIVE_INFINITY, dailyUsed)
+        ? pickRotatingMenu(jjajangMenus, usedMenuIds, dayIndex, menuBudgetOf(profile) ?? Number.POSITIVE_INFINITY, dailyUsed)
         : null
       meals[slot.key] = pickAutoMealMenus(
         slotMenus,
@@ -358,7 +358,7 @@ export function buildConfiguredAutoTableMealsResult(
         usedMenuIds,
         dayIndex * 100 + slotIndex * 10,
         preferredMenu,
-        profile?.budget_per_person ?? Number.POSITIVE_INFINITY,
+        menuBudgetOf(profile) ?? Number.POSITIVE_INFINITY,
         dailyUsed,
       ).map((menu) => ({ text: menu.menu_name, matchedMenu: menu }))
     })
@@ -428,7 +428,7 @@ export function getMealBudgetSummary(
   mealSlotCode: number,
   configuration: AccountMealConfiguration | null,
 ) {
-  const budget = configuration?.profiles.find((item) => item.meal_slot_code === mealSlotCode)?.budget_per_person
+  const budget = menuBudgetOf(configuration?.profiles.find((item) => item.meal_slot_code === mealSlotCode))
   const hasUnpricedMenu = mealItems.some((item) => !item.matchedMenu || getAutoMenuCost(item.matchedMenu) <= 0)
   const cost = mealItems.reduce(
     (sum, item) => sum + (item.matchedMenu ? getAutoMenuCost(item.matchedMenu) : 0),

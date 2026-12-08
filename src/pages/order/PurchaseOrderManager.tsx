@@ -15,6 +15,7 @@ import './PurchaseOrderManager.css'
 import './PurchaseOrderWeek.css'
 import FavoriteProductHeart from '../../components/FavoriteProductHeart'
 import { confirmDialog } from '../../utils/dialog'
+import ReceiptReturnPanel from './ReceiptReturnPanel'
 
 /** 아워홈 품목별 출고 상태(서버 /Procurement/SupplierShipment, 실시간 조회·재고 반영 없음) */
 type ShipmentLine = { client_ord_item: string; state: 'SHIPPED' | 'OPEN' | 'DELETED' | 'MISSING'; shipped_qty?: string }
@@ -263,7 +264,7 @@ export default function PurchaseOrderManager({ shell = 'pc' }: { shell?: 'pc' | 
                 </td>
                 <td className="is-num">{item.order_qty} {item.order_unit}</td>
                 <td className={`is-num${diff || line?.state === 'DELETED' ? ' rd-text-red' : ''}`}><b>{!line ? '—' : line.state === 'SHIPPED' ? `${line.shipped_qty} ${item.order_unit}` : line.state === 'OPEN' ? '출고 전' : line.state === 'DELETED' ? '아워홈 삭제' : '조회 안 됨'}</b></td>
-                <td className="is-num">{item.received_order_qty}{shortage > 0 ? <span className="rd-recv__shortage"><span className="rd-chip is-urgent">결품 {qtyText(shortage)}</span>
+                <td className="is-num">{item.received_order_qty}{Number(item.returned_order_qty || 0) > 0 ? <span className="rd-chip is-warn" title="입고 후 공급사 반품 · 그만큼 다시 입고 대기">반품 {qtyText(Number(item.returned_order_qty))}</span> : null}{shortage > 0 ? <span className="rd-recv__shortage"><span className="rd-chip is-urgent">결품 {qtyText(shortage)}</span>
                   <button type="button" className="rd-btn is-ghost" disabled={busy} onClick={async () => { if (await confirmDialog(`${item.product_name} 결품을 취소할까요? 남은 수량이 다시 입고 예정으로 돌아갑니다.`)) void cancelShortage(item) }}>결품 취소</button></span> : null}</td>
                 <td className="is-num"><input className="rd-input rd-recv__qty" aria-label={`${item.product_name} 받은 수량`} type="number" min="0" step="0.001" disabled={!receivable || remainingQty(item) === 0} max={remainingQty(item)} value={receiptQuantity(item)} onChange={e => setReceiptQuantity(item, e.target.value)} /></td>
                 <td>{left > 0 ? <span className="rd-recv__left"><span className="rd-fs-sm">{qtyText(left)} {item.order_unit}</span>
@@ -294,6 +295,8 @@ export default function PurchaseOrderManager({ shell = 'pc' }: { shell?: 'pc' | 
               {!receivable ? (closedByShortage(selected) ? '결품으로 마감' : labels[selected.status] || selected.status) : !receivingCount && shortageCount ? '결품 확정' : !inspected ? '검수완료 후 입고' : shortageCount ? '받은 수량 입고 + 결품 확정' : '받은 수량대로 입고'}</button>
           </div>
           {receivable ? <p className="rd-muted rd-fs-xs">받은 수량은 남은 수량(주문 − 이미 입고 − 결품)으로 채워져요. 안 온 품목은 <b>들어옴</b> 체크를 풀고(받은 수량 0), 수량이 다르면 고치고, 남는 수량은 <b>배송 대기</b>(나중에 옴) 또는 <b>결품</b>(안 옴)을 골라 주세요.{waitingAfter ? ` 배송 대기 ${waitingAfter}품목은 입고 예정으로 남아요.` : ''}</p> : null}
+          {live.some(item => Number(item.received_order_qty) > 0 || Number(item.returned_order_qty || 0) > 0)
+            ? <ReceiptReturnPanel accountId={accountId} purchaseOrderId={selected.purchase_order_id} supplierName={selected.supplier_name} onDone={load} /> : null}
         </> : <p className="rd-order__empty">왼쪽에서 발주서를 고르면 품목과 입고를 여기서 처리할 수 있어요.</p>}</section>
       </div>
     </div>

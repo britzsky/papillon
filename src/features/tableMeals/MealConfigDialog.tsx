@@ -81,6 +81,7 @@ export default function MealConfigDialog({ accountId, accountName, onClose, onSa
                         </td>
                         <td className="is-num">
                           <strong>{formatBudget(profile?.budget_per_person)}</strong>
+                          {profile?.seasoning_cost_per_person ? <small>양념 {formatBudget(profile.seasoning_cost_per_person)} 포함 · 메뉴 {formatBudget(profile.menu_budget_per_person)}</small> : null}
                           <small>{BUDGET_SOURCE_LABEL[profile?.budget_source ?? ''] || profile?.budget_source || (isSnack ? '간식 단가' : '고객사 유형별 자동 계산')}</small>
                         </td>
                       </tr>

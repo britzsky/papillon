@@ -155,10 +155,12 @@ export async function getHqMenuCosts(accountId: string): Promise<HqMenuCost[]> {
 /** 주간 식단가 정산(끼니별 초과 허용, 주 합계 경고, 특식 초과는 별도). 금액은 1인 기준 */
 export type BudgetSummary = {
   meals: Array<{ meal_service_id: number; meal_date: string; weekday?: string; meal_slot_name: string; special_yn: 'Y' | 'N'; special_note?: string | null;
-    meal_budget_per_person: number; meal_cost_per_person: number; difference: number; over_budget: boolean; unpriced_ingredient_count: number }>
+    meal_budget_per_person: number; menu_cost_per_person?: number; seasoning_cost_per_person?: number; meal_cost_per_person: number; difference: number; over_budget: boolean; unpriced_ingredient_count: number }>
   days: Array<{ meal_date: string; weekday?: string; budget: number; cost: number }>
   budget_total: number
   cost_total: number
+  /** 원가 총액에 들어간 양념 합계(본식 끼니당 150/300원) */
+  seasoning_total?: number
   special_over_total: number
   balance: number
   over_budget: boolean

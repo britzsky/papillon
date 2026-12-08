@@ -63,3 +63,24 @@ export function shortageMessage(order: { supplier_name: string; site_name?: stri
     '미입 등록(정산 제외) 부탁드립니다.',
   ].filter(Boolean).join('\n')
 }
+
+/** 입고 후 공급사 반품(서버 /v2/receiving/returns, 2026-12-08). 반품하면 재고·LOT·매입 금액에서 빠지고 그 수량은 다시 입고 대기 */
+export type ReturnableReceipt = {
+  goods_receipt_item_id: number; purchase_order_item_id: number; client_ord_item: string; product_name: string; supplier_item_code: string
+  receipt_date: string; received_qty: number; returned_qty: number; returnable_qty: number; order_unit: string
+  base_received_qty: number; base_unit: string; unit_price: number; supply_amount: number; total_amount: number
+  lot_remaining_base_qty?: number | null; lot_status?: string | null; expiration_date?: string | null
+}
+export type ReceiptReturnLine = {
+  goods_receipt_item_id: number; return_of_item_id: number; client_ord_item: string; product_name: string; return_date: string
+  return_qty: number; order_unit: string; supply_amount: number; total_amount: number; reason?: string | null; user_id?: string | null; created_at: string
+}
+export type ReceiptReturnList = { purchase_order_id: string; receipts: ReturnableReceipt[]; returns: ReceiptReturnLine[] }
+export const getReceiptReturns = (accountId: string, purchaseOrderId: string) =>
+  call<ReceiptReturnList>(`/v2/receiving/returns?${new URLSearchParams({ account_id: accountId, purchase_order_id: purchaseOrderId })}`)
+export type ReceiptReturnRequest = {
+  account_id: string; purchase_order_id: string; return_key: string; return_date: string; reason: string; user_id?: string
+  items: Array<{ goods_receipt_item_id: number; return_qty: number }>
+}
+export const registerReceiptReturn = (body: ReceiptReturnRequest) =>
+  call<{ purchase_order_id: string; status: string; items: Array<{ product_name: string; return_qty: number; order_unit: string; base_return_qty: number; base_unit: string }> }>('/v2/receiving/returns', body)

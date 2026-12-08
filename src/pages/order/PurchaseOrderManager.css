@@ -108,3 +108,12 @@
 .rd .rd-recv__shortage-form input { min-width: 200px; }
 .rd .rd-recv__notice-copy { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid #C9DCF2; border-radius: 12px; background: var(--rd-blue-soft); }
 .rd .rd-recv__notice-copy textarea { width: 100%; font-family: inherit; resize: vertical; }
+
+/* 입고 후 반품(2026-12-08) */
+.rd .rd-recv__return { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--rd-line, #E5E7EB); border-radius: 12px; }
+.rd .rd-recv__return-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rd .rd-recv__return-head .rd-btn { margin-left: auto; }
+.rd .rd-recv__return-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.rd .rd-recv__return-form label { display: flex; flex-direction: column; gap: 4px; }
+.rd .rd-recv__return-form input[type='text'], .rd .rd-recv__return-form input:not([type]) { min-width: 240px; }
+.rd .rd-recv__return-history ul { margin: 4px 0 0; padding-left: 18px; }

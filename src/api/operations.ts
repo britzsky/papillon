@@ -33,6 +33,16 @@ export type AccountMealSlotProfile = {
   template_name?: string
   budget_per_person?: number | null
   budget_source?: string
+  /** 끼니당 양념 단가(본식만: 요양원 150원, 산업체·학교 300원, 서버 계산) */
+  seasoning_cost_per_person?: number
+  /** 메뉴에 쓸 수 있는 금액 = 끼니 단가 − 양념 */
+  menu_budget_per_person?: number | null
+}
+
+/** 메뉴 원가와 비교할 끼니 예산(양념 몫을 뺀 금액). 서버 값이 없으면 끼니 단가 그대로 */
+export function menuBudgetOf(profile: AccountMealSlotProfile | null | undefined): number | null | undefined {
+  if (!profile) return undefined
+  return profile.menu_budget_per_person ?? profile.budget_per_person
 }
 
 export type AccountMealConfiguration = {
@@ -875,6 +885,7 @@ export async function getAccountMealConfiguration(accountId: string): Promise<Ac
     profiles: profileItems.map((item) => {
       const record = item as RawRecord
       const budget = record.budget_per_person ?? record.budgetPerPerson
+      const menuBudget = record.menu_budget_per_person ?? record.menuBudgetPerPerson
       return {
         meal_slot_code: asNumber(record.meal_slot_code ?? record.mealSlotCode),
         meal_slot_name: asText(record.meal_slot_name ?? record.mealSlotName),
@@ -885,6 +896,8 @@ export async function getAccountMealConfiguration(accountId: string): Promise<Ac
         template_name: asText(record.template_name ?? record.templateName),
         budget_per_person: budget == null || budget === '' ? null : asNumber(budget),
         budget_source: asText(record.budget_source ?? record.budgetSource),
+        seasoning_cost_per_person: asNumber(record.seasoning_cost_per_person ?? record.seasoningCostPerPerson),
+        menu_budget_per_person: menuBudget == null || menuBudget === '' ? null : asNumber(menuBudget),
       }
     }),
   }

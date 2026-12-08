@@ -14,6 +14,7 @@ export const TYPE_META: Record<string, { label: string; tone: 'success' | 'warni
   IN: { label: '입고', tone: 'success' },
   OUT: { label: '사용', tone: 'warning' },
   RETURN: { label: '복원', tone: 'neutral' },
+  SUPPLIER_RETURN: { label: '공급사 반품', tone: 'danger' },
   ADJUST: { label: '실사 조정', tone: 'neutral' },
   DISCARD: { label: '폐기', tone: 'danger' },
   OPENING: { label: '기초재고', tone: 'neutral' },
@@ -25,12 +26,12 @@ export const TYPE_TABS = [
   { key: 'in', label: '입고', types: 'IN' },
   { key: 'out', label: '사용', types: 'OUT' },
   { key: 'return', label: '복원', types: 'RETURN' },
-  { key: 'adjust', label: '조정·폐기', types: 'ADJUST,DISCARD' },
+  { key: 'adjust', label: '조정·폐기·반품', types: 'ADJUST,DISCARD,SUPPLIER_RETURN' },
   { key: 'opening', label: '기초재고', types: 'OPENING' },
 ] as const
 export type HistoryTabKey = (typeof TYPE_TABS)[number]['key']
 
-export const SUMMARY_ORDER = ['IN', 'OUT', 'RETURN', 'ADJUST', 'DISCARD', 'OPENING']
+export const SUMMARY_ORDER = ['IN', 'OUT', 'RETURN', 'SUPPLIER_RETURN', 'ADJUST', 'DISCARD', 'OPENING']
 
 export const dateText = (date: Date) => date.toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
 export const historyDaysAgo = (days: number) => { const date = new Date(); date.setDate(date.getDate() - days); return dateText(date) }
