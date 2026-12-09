@@ -316,8 +316,10 @@ body.t-ui .mo-rchip.is-WELSTORY.is-active { --button-bg: var(--sup-welstory); --
 .mo-review__card header em.is-OURHOME { color: var(--sup-ourhome); }
 .mo-review__card header em.is-WELSTORY { color: var(--sup-welstory); }
 .mo-review__card ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.mo-review__card li { display: grid; grid-template-columns: minmax(0, 1fr) 12px auto; gap: 8px; align-items: center; font-size: 12px; }
+.mo-review__card li { display: grid; grid-template-columns: minmax(0, 1fr) 12px auto auto; gap: 8px; align-items: center; font-size: 12px; }
 .mo-review__card li > span { display: grid; min-width: 0; color: var(--t-muted); }
+.mo-remove { min-height: 32px; padding: 0 10px; border: 1px solid var(--t-line); border-radius: 999px; background: #fff; color: var(--t-muted); font-size: 12px; font-weight: 700; }
+.mo-remove:disabled { opacity: .4; }
 .mo-review__card li small { overflow: hidden; font-size: 10px; white-space: nowrap; text-overflow: ellipsis; }
 .mo-review__card li b { font-variant-numeric: tabular-nums; }
 .mo-review__empty { padding: 12px 0; color: var(--t-muted); font-size: 12px; text-align: center; }

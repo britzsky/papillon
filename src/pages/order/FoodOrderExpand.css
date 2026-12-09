@@ -54,10 +54,16 @@
 .rd .rd-order__legend .is-WELSTORY::before { background: var(--ord-welstory); }
 .rd .rd-order__legend .is-OURHOME::before { background: var(--ord-ourhome); }
 .rd .rd-order__picked { display: flex; flex-direction: column; gap: 0; margin: 4px 0 0; padding: 0; list-style: none; max-height: 320px; overflow-y: auto; }
-.rd .rd-order__picked li { display: grid; grid-template-columns: minmax(0, 1fr) 12px auto; align-items: center; gap: 10px; padding: 7px 2px; --rd-fs: 12px; }
+.rd .rd-order__picked li { display: grid; grid-template-columns: minmax(0, 1fr) 12px auto auto; align-items: center; gap: 10px; padding: 7px 2px; --rd-fs: 12px; }
 .rd .rd-order__picked li + li { border-top: 1px dashed var(--rd-line); }
 .rd .rd-order__picked li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--rd-soft-ink); }
 .rd .rd-order__picked li > b { font-weight: 800; color: var(--rd-ink); font-variant-numeric: tabular-nums; }
+/* 2026-12-10 잘못 담은 품목 빼기(× 없는 줄은 마지막 칸이 비어 있음) */
+.rd .rd-order__remove { width: 22px; height: 22px; padding: 0; border: 1px solid var(--rd-line); border-radius: 999px; background: #fff; color: var(--rd-soft-ink); font-size: 14px; line-height: 1; cursor: pointer; }
+.rd .rd-order__remove:hover:not(:disabled) { border-color: #D9534F; color: #D9534F; }
+.rd .rd-order__remove:disabled { opacity: .4; cursor: default; }
+.rd .rd-preview__remove { align-self: flex-start; margin-top: 4px; padding: 2px 10px; --rd-fs: 12px; }
+@media print { .rd .rd-order__remove, .rd .rd-preview__remove { display: none; } }
 .rd .rd-order__dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--rd-muted); }
 .rd .rd-order__dot.is-WELSTORY { background: var(--ord-welstory); }
 .rd .rd-order__dot.is-OURHOME { background: var(--ord-ourhome); }
@@ -87,7 +93,7 @@
 .rd .rd-review__legend .is-OURHOME::before { background: var(--sup-ourhome); }
 .rd .rd-review__legend .is-WELSTORY::before { background: var(--sup-welstory); }
 .rd .rd-review__card ul { display: grid; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid var(--rd-line); list-style: none; }
-.rd .rd-review__card li { display: grid; grid-template-columns: minmax(0, 1fr) 12px auto; align-items: center; gap: 10px; padding: 7px 2px; --rd-fs: 13px; }
+.rd .rd-review__card li { display: grid; grid-template-columns: minmax(0, 1fr) 12px auto auto; align-items: center; gap: 10px; padding: 7px 2px; --rd-fs: 13px; }
 .rd .rd-review__card li > span { display: grid; min-width: 0; }
 .rd .rd-review__card li small { overflow: hidden; color: var(--rd-muted); --rd-fs: 11px; white-space: nowrap; text-overflow: ellipsis; }
 .rd .rd-review__card li b { font-variant-numeric: tabular-nums; }

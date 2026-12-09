@@ -217,7 +217,7 @@ export default function ShortageOrderTouch({ methodBar, fixedSource, title, reco
           const saleTotal = rows.reduce((sum, row) => sum + Number(row.with_margin_item_amount ?? row.item_amount ?? 0), 0)
           return <article className="t-card mo-review__card">
             <header><b>발주서 미리보기</b><span><em className="is-OURHOME">아워홈</em> · <em className="is-WELSTORY">삼성웰스토리</em></span></header>
-            <ul>{rows.map(row => <li key={row.ingredient_id}><span>{row.ingredient_name}<small>{row.offer.product_name} · {number(row.order_qty)}{row.offer.order_unit}</small></span><i className={`mo-dot is-${row.offer.supplier_code}`} aria-hidden="true" /><b>{money(row.item_amount)}원<HqSalePrice supply={row.item_amount} sale={row.with_margin_item_amount} /></b></li>)}</ul>
+            <ul>{rows.map(row => <li key={row.ingredient_id}><span>{row.ingredient_name}<small>{row.offer.product_name} · {number(row.order_qty)}{row.offer.order_unit}</small></span><i className={`mo-dot is-${row.offer.supplier_code}`} aria-hidden="true" /><b>{money(row.item_amount)}원<HqSalePrice supply={row.item_amount} sale={row.with_margin_item_amount} /></b><button type="button" className="mo-remove" aria-label={`${row.ingredient_name} 빼기`} disabled={o.submitting || o.completed || o.previewing} onClick={() => void o.removeSelection(row.ingredient_id)}>빼기</button></li>)}</ul>
             {!rows.length && <p className="mo-review__empty">이 공급사에 담은 품목이 없어요.</p>}
             <div className="mo-review__total"><span>총계</span><b>{money(total)}원<HqSalePrice supply={total} sale={saleTotal} /></b></div>
           </article>
@@ -229,7 +229,7 @@ export default function ShortageOrderTouch({ methodBar, fixedSource, title, reco
         {o.batchResult && <BatchResultList result={o.batchResult} accountId={o.accountId} />}
         <footer className="mo-review__actions">
           <button type="button" className="mo-btn is-orange" disabled={o.submitting || o.completed} onClick={putInCart}>장바구니 저장</button>
-          <button type="button" className="mo-btn is-green" disabled={o.submitting || o.completed} onClick={() => void o.submit()}>{o.submitting ? '발주 중…' : o.completed ? '발주 결과 확인됨' : '발주하기'}</button>
+          <button type="button" className="mo-btn is-green" disabled={o.submitting || o.completed || o.previewing} onClick={() => void o.submit()}>{o.submitting ? '발주 중…' : o.completed ? '발주 결과 확인됨' : '발주하기'}</button>
         </footer>
       </section>
     </div>}

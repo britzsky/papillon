@@ -242,7 +242,7 @@ function FavoriteOrderList(p: FavoriteListProps) {
       {code ? <p className="rd-review__legend"><span className={`is-${code}`}>{label}</span></p> : null}
       <h3>발주서 미리보기</h3>
       {!code ? <p className="rd-review__legend"><span className="is-OURHOME">아워홈</span><span className="is-WELSTORY">삼성웰스토리</span></p> : null}
-      <ul>{lines.map(line => <li key={lineKey(line)}><span>{line.offer.product_name}<small>{line.quantity}{line.offer.order_unit} · {line.date} 납품</small></span><span className={`rd-review__dot is-${line.offer.supplier_code}`} aria-hidden="true" /><b>{won(line.quantity * line.offer.purchase_price)}</b></li>)}</ul>
+      <ul>{lines.map(line => <li key={lineKey(line)}><span>{line.offer.product_name}<small>{line.quantity}{line.offer.order_unit} · {line.date} 납품</small></span><span className={`rd-review__dot is-${line.offer.supplier_code}`} aria-hidden="true" /><b>{won(line.quantity * line.offer.purchase_price)}</b><button type="button" className="rd-order__remove" aria-label={`${line.offer.product_name} 빼기`} title="빼기" disabled={p.busy || p.locked} onClick={() => p.removeLine(line)}>×</button></li>)}</ul>
       {!lines.length ? <p className="rd-review__empty">담은 상품이 없어요.</p> : null}
       <div className="rd-review__total"><span>총 계</span><b>{won(total)}<HqSalePrice supply={total} sale={saleTotal} /></b></div>
     </article>
@@ -300,7 +300,7 @@ function FavoriteOrderList(p: FavoriteListProps) {
       <div className="rd-card rd-order__summary">
         <h2 className="rd-h2 rd-order__summary-title">발주서 미리보기</h2>
         <p className="rd-order__legend rd-fs-xs"><span className="is-WELSTORY">웰스토리</span><span className="is-OURHOME">아워홈</span></p>
-        {p.cart.length ? <ul className="rd-order__picked">{p.cart.map(line => <li key={lineKey(line)}><span>{line.offer.product_name}</span><i className={`rd-order__dot is-${line.offer.supplier_code}`} title={line.offer.supplier_name} /><b>{won(line.quantity * line.offer.purchase_price)}</b></li>)}</ul>
+        {p.cart.length ? <ul className="rd-order__picked">{p.cart.map(line => <li key={lineKey(line)}><span>{line.offer.product_name}</span><i className={`rd-order__dot is-${line.offer.supplier_code}`} title={line.offer.supplier_name} /><b>{won(line.quantity * line.offer.purchase_price)}</b><button type="button" className="rd-order__remove" aria-label={`${line.offer.product_name} 빼기`} title="빼기" disabled={p.busy || p.locked} onClick={() => p.removeLine(line)}>×</button></li>)}</ul>
           : <p className="rd-order__empty">상품을 체크하거나 '담기'를 누르면 여기에 담겨요.</p>}
         <div className="rd-order__total"><span>총 계</span><strong>{won(p.cartTotal)}</strong></div>
         <button type="button" className="rd-btn is-primary rd-order__confirm" disabled={!p.canOrder} onClick={() => setReview(true)}>{p.cart.length ? `발주하기 · ${p.cart.length}품목` : '발주하기'}</button>

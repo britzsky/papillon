@@ -127,7 +127,9 @@ function CartPanel({ order, accountId, supplierCount }: { order: ReturnType<type
       <ul className="ot-cart">{items.map(row => <li key={row.ingredient_id}>
         <div><strong>{row.ingredient_name}</strong><small>{row.offer.supplier_name} · {qty(row.order_qty)} {row.offer.order_unit}</small></div>
         <span>{money(row.item_amount)}원<HqSalePrice supply={row.item_amount} sale={row.with_margin_item_amount} /></span>
+        <button type="button" className="t-btn is-small is-ghost" aria-label={`${row.ingredient_name} 빼기`} disabled={order.busy || order.attempted} onClick={() => void order.removeItem(row.ingredient_id)}>빼기</button>
       </li>)}</ul>
+      {order.removedCount > 0 && <p className="ot-panel__note">뺀 품목 {order.removedCount}개 · 다시 넣으려면 위의 ↻(발주안 다시 준비)</p>}
     </div>
     <div className="ot-panel__actions">
       {order.exceptions.length > 0 && order.preview && <button type="button" className={`ot-partial${order.allowPartial ? ' is-on' : ''}`} disabled={order.busy || order.attempted}

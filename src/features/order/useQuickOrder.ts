@@ -23,13 +23,15 @@ export function useQuickOrder(accountId: string) {
   const [attempted, setAttempted] = useState(false)
   const [batch, setBatch] = useState<BatchResult | null>(null)
   const [allowPartial, setAllowPartial] = useState(false)
+  /** 사용자가 발주안에서 뺀 식재료(잘못 담은 품목, 2026-12-10). 납품일·기준을 바꾸거나 새로 준비하면 비운다 */
+  const [removed, setRemoved] = useState<string[]>([])
   useEffect(() => {
     const controller = new AbortController()
     let active = true
     const criteria: ShortageCriteria = { account_id: accountId, source, date_from: date, date_to: date, delivery_date: date, table_id: '', sold_to: '', average_days: 30, coverage_days: 1 }
     if (!accountId) return
     void (async () => {
-      setBusy(true); setPreview(null); setResult(null); setError(''); setAllowPartial(false)
+      setBusy(true); setPreview(null); setResult(null); setError(''); setAllowPartial(false); setRemoved([])
       try {
         const data = await getShortages(criteria, controller.signal)
         if (!active) return
@@ -45,7 +47,7 @@ export function useQuickOrder(accountId: string) {
     return () => { active = false; controller.abort() }
   }, [accountId, source, date, revision])
   /** 발주안에 못 넣은 식자재(주상품 없음·주문 불가·확인 사항) */
-  const exceptions = result?.ingredients.filter(row => !preview?.items.some(item => item.ingredient_id === row.ingredient_id)) || []
+  const exceptions = result?.ingredients.filter(row => !removed.includes(row.ingredient_id) && !preview?.items.some(item => item.ingredient_id === row.ingredient_id)) || []
   const canSubmit = Boolean(preview) && !busy && !attempted && !(exceptions.length && !allowPartial)
 
   const submit = async () => {
@@ -66,6 +68,17 @@ export function useQuickOrder(accountId: string) {
   }
   const recover = async () => { setBusy(true); setError(''); try { setBatch(await recoverMixedProcurement(accountId)); setAttempted(true) } catch (e) { setError(e instanceof Error ? e.message : '이전 요청 확인 실패') } finally { setBusy(false) } }
   const refresh = () => { try { startNewMixedProcurement(accountId); setAttempted(false); setBatch(null); setRevision(value => value + 1) } catch (e) { setError(e instanceof Error ? e.message : '이전 요청부터 확인해주세요.') } }
+  /** 발주안에서 한 품목 빼기: 남은 품목으로 가격·수량을 다시 확인한다(하나도 안 남으면 빈 발주안) */
+  const removeItem = async (ingredientId: string) => {
+    if (!preview || busy || attempted) return
+    const rest = preview.items.filter(row => row.ingredient_id !== ingredientId)
+    setRemoved(current => [...current, ingredientId])
+    if (!rest.length) { setPreview(null); return }
+    setBusy(true); setError('')
+    try { setPreview(await previewShortageOrder(preview.criteria, rest.map(row => ({ ingredient_id: row.ingredient_id, supplier_offer_id: row.offer.supplier_offer_id, order_qty: row.order_qty })))) }
+    catch (e) { setError(e instanceof Error ? e.message : '발주안 다시 확인 실패') }
+    finally { setBusy(false) }
+  }
   /** 공급사 상품 준비가 끝나면 발주안을 다시 계산한다 */
   const reloadPreview = () => setRevision(value => value + 1)
   const changeDate = (value: string) => { setPreview(null); setDate(value) }
@@ -73,6 +86,6 @@ export function useQuickOrder(accountId: string) {
 
   return {
     date, changeDate, source, changeSource, result, preview, error, busy, attempted, batch, allowPartial, setAllowPartial,
-    exceptions, canSubmit, submit, recover, refresh, reloadPreview,
+    exceptions, canSubmit, submit, recover, refresh, reloadPreview, removeItem, removedCount: removed.length,
   }
 }

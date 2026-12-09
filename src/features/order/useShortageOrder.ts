@@ -274,6 +274,19 @@ export function useShortageOrder(fixedSource?: 'PLAN' | 'STOCK' | 'INVENTORY' | 
     finally { setSubmitting(false) }
   }
   const closePreview = () => { if (submitting) return; setPreview(null); setRevision(value => value + 1) }
+  /** 잘못 담은 품목 빼기(2026-12-10): 선택에서 지우고, 최종 검토 중이면 남은 품목으로 서버 검증을 다시 받는다(하나도 안 남으면 검토 닫기) */
+  const removeSelection = async (ingredientId: string) => {
+    if (submitting || completed) return
+    const rest = Object.fromEntries(Object.entries(selected).filter(([key]) => key !== ingredientId))
+    setSelected(rest)
+    if (!preview) return
+    const items = Object.values(rest)
+    if (!items.length) { setPreview(null); setRevision(value => value + 1); return }
+    setPreviewing(true); setError('')
+    try { setPreview(await previewShortageOrder(preview.criteria, items)) }
+    catch (e) { setError(e instanceof Error ? e.message : '발주서 확인 실패'); setPreview(null); setRevision(value => value + 1) }
+    finally { setPreviewing(false) }
+  }
 
-  return { accountId, focusIngredient, criteria, setCriteria, chooseDelivery, chooseLastMealDay, guidanceNow, plans, sites, result, selected, setSelected, keyword, setKeyword, stockFilter, setStockFilter, autoRefresh, setAutoRefresh, revision, setRevision, loading, error, setError, message, setMessage, batchResult, setBatchResult, preview, setPreview, previewing, submitting, setSubmitting, completed, setCompleted, update, stockCounts, rows, selectionCount, selectedAmount, selectedSuppliers, makePreview, submit, closePreview }
+  return { accountId, focusIngredient, criteria, setCriteria, chooseDelivery, chooseLastMealDay, guidanceNow, plans, sites, result, selected, setSelected, keyword, setKeyword, stockFilter, setStockFilter, autoRefresh, setAutoRefresh, revision, setRevision, loading, error, setError, message, setMessage, batchResult, setBatchResult, preview, setPreview, previewing, submitting, setSubmitting, completed, setCompleted, update, stockCounts, rows, selectionCount, selectedAmount, selectedSuppliers, makePreview, submit, closePreview, removeSelection }
 }
