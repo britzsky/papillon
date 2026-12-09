@@ -47,6 +47,7 @@ const NAV: NavGroup[] = [
     { label: '고객사 관리', to: '/operations/account', hint: '고객사 · 식사 설정' },
     { label: '끼니 종류', to: '/operations/meal-slots', hint: '조식·중식·간식 등 끼니 추가' },
     { label: '매입 관리', to: '/operations/purchase-ledger', hint: '공급사별 매입 · 부가세 · 청구 대조' },
+    { label: '고객사 이익율', to: '/operations/margin-rates', hint: '현장 표시 금액 = 공급가 × (1+이익율)' },
     // 2026-12-08 협력사 관리(더채움 유통)는 더채움몰과 함께 숨김(사용자 요청 — 주석 처리). 살리려면 주석만 풀면 된다.
     // { label: '유통 주문 관리', to: '/distribution/orders', hint: '입금 확인 · 발주서 · 송장 · 취소' },
     // { label: '유통 상품 관리', to: '/distribution/products', hint: '협력사 상품 · 가격 · 판매 상태' },

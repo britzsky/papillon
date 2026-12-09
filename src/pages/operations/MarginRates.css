@@ -1,0 +1,22 @@
+/* 고객사 이익율(본사, 2026-12-08). 틀은 Redesign .rd-page */
+.margin-rates-page { height: 100vh; }
+.rd-margin-rates .rd-page__box { margin-bottom: 12px; }
+.rd-margin-rates .margin-rates__lead { margin: 0 0 8px; }
+.rd-margin-rates .margin-rates__bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-bottom: 10px; padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; }
+.rd-margin-rates .margin-rates__bar > span { margin-right: auto; }
+.rd-margin-rates .margin-rates__input { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+body.workspace-ui > :is(#root, :not(#root)) .rd-margin-rates .margin-rates__input input.rd-input { field-sizing: fixed; width: 80px !important; min-width: 80px !important; text-align: right; }
+.rd-margin-rates .margin-rates__input.is-dirty input { border-color: var(--rd-blue, #2563eb); background: #eff6ff; }
+.rd-margin-rates .margin-rates__input.is-bad input { border-color: var(--rd-red-line, #fca5a5); background: var(--rd-red-soft, #fef2f2); }
+.rd-margin-rates .margin-rates__table { margin-top: 8px; }
+.rd-margin-rates .margin-rates__supplier { margin-top: 12px; }
+.rd-margin-rates .margin-rates__supplier-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.rd-margin-rates .margin-rates__chip { display: inline-flex; align-items: center; padding: 2px 10px; border: 1px solid #cbd5e1; border-radius: 999px; font-weight: 600; }
+.rd-margin-rates .margin-rates__chip.is-welstory { border-color: var(--sup-welstory-line); background: var(--sup-welstory-soft); color: var(--sup-welstory-ink); }
+.rd-margin-rates .margin-rates__chip.is-ourhome { border-color: var(--sup-ourhome-line); background: var(--sup-ourhome-soft); color: var(--sup-ourhome-ink); }
+.rd-margin-rates .margin-rates__pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.rd-margin-rates .margin-rates__pick .rd-input { min-height: 38px; min-width: 220px; }
+.rd-margin-rates .margin-rates__account { margin: 8px 0 12px; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 12px; }
+.rd-margin-rates .margin-rates__sub { margin: 14px 0 4px; font-size: 14px; font-weight: 700; }
+.rd-margin-rates .margin-rates__msg { margin: 0 0 10px; padding: 10px 14px; border: 1px solid #b7dcc4; border-radius: 12px; background: #eef8f1; color: #14532d; }
+.rd-margin-rates .margin-rates__msg.is-error { border-color: var(--rd-red-line); background: var(--rd-red-soft); color: var(--rd-red-ink); }

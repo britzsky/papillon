@@ -133,7 +133,21 @@ const get = <T,>(path: string, params: Record<string, string | number | undefine
 const num = (value: unknown) => (value == null || value === '' ? 0 : Number(value))
 const numbers = <T extends object>(row: T, keys: readonly string[]): T => {
   const copy = { ...row } as Record<string, unknown>
-  keys.forEach(key => { if (key in copy) copy[key] = num(copy[key]) })
+  keys.forEach(key => {
+    if (key in copy) copy[key] = num(copy[key])
+    if (`with_margin_${key}` in copy) copy[`with_margin_${key}`] = num(copy[`with_margin_${key}`])
+  })
+  return copy as T
+}
+
+/**
+ * 고객사 이익율 포함 보기(2026-12-08): 서버가 붙인 with_margin_X(입고 줄 이익율 스냅샷으로 올린 금액)를 X 자리에 넣는다.
+ * 이익율 없는 줄(0%)은 같은 값. off면 공급가 그대로.
+ */
+export function marginView<T extends object>(row: T, on: boolean): T {
+  if (!on) return row
+  const copy = { ...row } as Record<string, unknown>
+  Object.keys(copy).forEach(key => { if (key.startsWith('with_margin_') && copy[key] != null) copy[key.slice('with_margin_'.length)] = copy[key] })
   return copy as T
 }
 const AMOUNT_KEYS = ['line_count', 'supply_amount', 'vat_amount', 'total_amount', 'taxable_supply_amount', 'taxable_vat_amount', 'tax_free_supply_amount',

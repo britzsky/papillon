@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import writeExcelFile, { type Row } from 'write-excel-file/universal'
 import TopMenuLayout from '../../components/TopMenuLayout'
 import { workspaceAccountId } from '../../features/workspace/workspaceAccount'
 import {
-  getLedgerLines, getLedgerSummary, getPriceCheck, recheckLedger,
+  getLedgerLines, getLedgerSummary, getPriceCheck, marginView, recheckLedger,
   type GroupBy, type LedgerFilter, type LedgerLine, type LedgerLines, type LedgerSummary, type PriceBasis, type PriceCheck,
 } from '../../api/purchaseLedger'
 import './PurchaseLedger.css'
@@ -41,9 +41,11 @@ export default function PurchaseLedger() {
   const [draft, setDraft] = useState<LedgerFilter>({ from_date: monthStart(), to_date: isoDate(new Date()) })
   const [filter, setFilter] = useState<LedgerFilter>(draft)
   const [groupBy, setGroupBy] = useState<GroupBy>('supplier')
-  const [summary, setSummary] = useState<LedgerSummary | null>(null)
+  const [rawSummary, setSummary] = useState<LedgerSummary | null>(null)
+  // 고객사 이익율 포함 금액으로 보기(2026-12-08). 공급사 청구 대조·단가 기준 확인은 공급가 그대로
+  const [withMargin, setWithMargin] = useState(false)
   const [suppliers, setSuppliers] = useState<{ id: string; name: string }[]>([])
-  const [lines, setLines] = useState<LedgerLines | null>(null)
+  const [rawLines, setLines] = useState<LedgerLines | null>(null)
   const [page, setPage] = useState(0)
   const [check, setCheck] = useState<PriceCheck | null>(null)
   const [view, setView] = useState<'lines' | 'check'>('lines')
@@ -107,7 +109,7 @@ export default function PurchaseLedger() {
       const all: LedgerLine[] = []
       for (let p = 0; p < 40; p += 1) {
         const chunk = await getLedgerLines(scoped, p, 500)
-        all.push(...chunk.rows)
+        all.push(...chunk.rows.map(r => marginView(r, withMargin)))
         if (all.length >= chunk.total_count || chunk.rows.length === 0) break
       }
       const head = { fontWeight: 'bold' as const, backgroundColor: '#E3F1E8' }
@@ -123,7 +125,7 @@ export default function PurchaseLedger() {
       const blob = await writeExcelFile(rows, { sheet: '매입', columns: titles.map((_, i) => ({ width: i === 7 ? 30 : i === 2 || i === 3 ? 16 : 12 })) }).toBlob()
       const link = document.createElement('a')
       link.href = URL.createObjectURL(blob)
-      link.download = `매입_${filter.from_date}_${filter.to_date}.xlsx`
+      link.download = `매입_${filter.from_date}_${filter.to_date}${withMargin ? '_이익율포함' : ''}.xlsx`
       link.click()
       window.setTimeout(() => URL.revokeObjectURL(link.href), 1000)
       notify(`${fmt(all.length)}줄을 엑셀로 내려받았습니다.`)
@@ -131,6 +133,9 @@ export default function PurchaseLedger() {
     finally { setBusy('') }
   }
 
+  const summary = useMemo(() => rawSummary && withMargin
+    ? { ...rawSummary, totals: marginView(rawSummary.totals, true), groups: rawSummary.groups.map(g => marginView(g, true)) } : rawSummary, [rawSummary, withMargin])
+  const lines = useMemo(() => rawLines && withMargin ? { ...rawLines, rows: rawLines.rows.map(r => marginView(r, true)) } : rawLines, [rawLines, withMargin])
   const t = summary?.totals
   const diffCount = (t?.price_diff_line_count ?? 0) + (t?.qty_diff_line_count ?? 0)
   const pages = lines ? Math.max(1, Math.ceil(lines.total_count / lines.size)) : 1
@@ -164,6 +169,9 @@ export default function PurchaseLedger() {
         <input className="rd-input ledger__search" type="search" aria-label="상품 검색" placeholder="상품명·상품코드" value={draft.keyword ?? ''} onChange={e => setDraft(d => ({ ...d, keyword: e.target.value }))} />
         <button type="submit" className="rd-btn is-primary">조회</button>
         <span className="rd-muted rd-fs-sm">{accountId ? '선택한 거래처만' : '전체 거래처'}</span>
+        <label className="ledger__margin" title="발주서를 만들 때 고정한 고객사 이익율로 올린 금액(현장에 보이는 금액). 이익율 없는 줄은 공급가 그대로">
+          <input type="checkbox" checked={withMargin} onChange={e => setWithMargin(e.target.checked)} />이익율 포함
+        </label>
       </form>
 
       {message ? <p className={`ledger__msg${failed ? ' is-error' : ''}`} role="status">{message}</p> : null}

@@ -28,3 +28,4 @@
   .rd-ledger .ledger__filters > .rd-input { flex: 1 1 140px; }
   .rd-ledger .ledger__search { max-width: none; }
 }
+.ledger__margin { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-weight: 600; }
