@@ -43,6 +43,8 @@ export type SupplierOffer = {
   /** 상품 규격 후보: 대표(무게·부피 우선)와 두 번째(개수 등). 예: 계란 1PAC = 1560g / 30EA */
   pack_options: { base_qty: number; base_unit: string }[]
   purchase_price: number
+  /** 이익율 포함 단가(본사 응답에만 따로 옴 — 현장 응답은 purchase_price가 이미 이 값) */
+  with_margin_purchase_price?: number
   minimum_order_qty: number
   order_increment_qty: number
   product_status: string
@@ -166,6 +168,7 @@ function toOffer(row: Row): SupplierOffer {
     suggested_reason: (['HISTORY', 'MASTER', 'OTHER_ACCOUNTS', 'NAME'].includes(text(row.suggested_reason)) ? text(row.suggested_reason) : '') as SupplierOffer['suggested_reason'],
     supplier_item_code: text(row.supplier_item_code), product_name: text(row.product_name), order_unit: text(row.order_unit),
     base_qty: number(row.base_qty), base_unit: text(row.base_unit), purchase_price: number(row.purchase_price),
+    with_margin_purchase_price: row.with_margin_purchase_price == null ? undefined : number(row.with_margin_purchase_price),
     pack_options: [
       { base_qty: number(row.product_base_qty ?? row.base_qty), base_unit: text(row.product_base_unit ?? row.base_unit) },
       ...(row.alt_base_qty != null ? [{ base_qty: number(row.alt_base_qty), base_unit: text(row.alt_base_unit) }] : []),

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import TouchIcon from './TouchIcon'
+import HqSalePrice from '../components/HqSalePrice'
 import BatchResultList from './BatchResultList'
 import { useTableMealsWorkspace } from '../features/tableMeals/useTableMealsWorkspace'
 import { deliveryWarning, money, number, useShortageOrder } from '../features/order/useShortageOrder'
@@ -137,10 +138,10 @@ function OrderStage({ accountId, override, title, onClose }: { accountId: string
           <span><strong>{row.ingredient_name}</strong><small>{row.offer.product_name}</small>
             {deliveryWarning(row.offer, o.preview!.criteria.delivery_date, o.guidanceNow) && <small className="ns-issue">{deliveryWarning(row.offer, o.preview!.criteria.delivery_date, o.guidanceNow)}</small>}</span>
           <span>{number(row.order_qty)} {row.offer.order_unit}</span>
-          <strong>{money(row.item_amount)}원</strong>
+          <strong>{money(row.item_amount)}원<HqSalePrice supply={row.item_amount} sale={row.with_margin_item_amount} /></strong>
         </li>)}</ul>
       </section>)}
-      {o.preview && <div className="t-summary"><div className="is-total"><span>상품금액 합계</span><span>{money(o.preview.item_amount)}원</span></div></div>}
+      {o.preview && <div className="t-summary"><div className="is-total"><span>상품금액 합계</span><span>{money(o.preview.item_amount)}원<HqSalePrice supply={o.preview.item_amount} sale={o.preview.with_margin_item_amount} /></span></div></div>}
       {excluded > 0 && !o.completed && <p className="ns-note is-warn"><TouchIcon name="alert" size={18} />자동으로 넣지 않은 품목 {excluded}개(조건 확인 필요·상품 미연결 등) · <Link to={detail}>자세히 고르기</Link></p>}
       {o.message && <p className="t-msg is-warn" role="status">{o.message}</p>}
       {o.batchResult && <BatchResultList result={o.batchResult} accountId={accountId} />}

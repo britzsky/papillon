@@ -3,6 +3,7 @@ import BatchResultList from '../BatchResultList'
 import { Link, useSearchParams } from 'react-router-dom'
 import TouchLayout from '../TouchLayout'
 import TouchIcon from '../TouchIcon'
+import HqSalePrice from '../../components/HqSalePrice'
 import { blockedReasons, type PreviewRow } from '../../api/shortageProcurement'
 import { money, orderDay, useQuickOrder } from '../../features/order/useQuickOrder'
 import { preparationLabel, useCatalogPreparation } from '../../features/order/useCatalogPreparation'
@@ -76,7 +77,7 @@ export function RecommendedOrder({ methodBar }: { methodBar: ReactNode }) {
     </section>}
 
     {groups.map(([supplier, rows]) => <section key={supplier} className="ot-group">
-      <h2 className="t-section-title"><span className="ot-group__title"><span className="t-dot">{supplier.slice(0, 1)}</span>{supplier}</span><small>{rows.length}품목 · {money(rows.reduce((sum, row) => sum + row.item_amount, 0))}원</small></h2>
+      <h2 className="t-section-title"><span className="ot-group__title"><span className="t-dot">{supplier.slice(0, 1)}</span>{supplier}</span><small>{rows.length}품목 · {money(rows.reduce((sum, row) => sum + row.item_amount, 0))}원<HqSalePrice supply={rows.reduce((sum, row) => sum + row.item_amount, 0)} sale={rows.reduce((sum, row) => sum + (row.with_margin_item_amount ?? row.item_amount), 0)} /></small></h2>
       <div className="ot-grid">
         {rows.map(row => <article key={row.ingredient_id} className="t-card ot-item">
           <header>
@@ -86,7 +87,7 @@ export function RecommendedOrder({ methodBar }: { methodBar: ReactNode }) {
           {row.menu_names.length > 0 && <p className="ot-item__menus">{row.menu_names.slice(0, 3).join(', ')}{row.menu_names.length > 3 ? ` 외 ${row.menu_names.length - 3}` : ''}</p>}
           <div className="ot-item__qty">
             <span><b>{qty(row.order_qty)}</b> {row.offer.order_unit}</span>
-            <strong>{money(row.item_amount)}원</strong>
+            <strong>{money(row.item_amount)}원<HqSalePrice supply={row.item_amount} sale={row.with_margin_item_amount} /></strong>
           </div>
           <p className="ot-item__why">필요 {qty(row.required_qty)} + 안전 {qty(row.safe_stock_qty)}{row.prior_usage_qty ? ` + 그 전 식단 ${qty(row.prior_usage_qty)}` : ''} − 현재 {qty(row.current_qty)} − 입고예정 {qty(row.incoming_qty)} {row.base_unit}</p>
         </article>)}
@@ -125,7 +126,7 @@ function CartPanel({ order, accountId, supplierCount }: { order: ReturnType<type
       {items.length === 0 && <p className="ot-panel__empty">{order.busy ? '발주안을 준비하고 있습니다.' : '담긴 품목이 없습니다.'}</p>}
       <ul className="ot-cart">{items.map(row => <li key={row.ingredient_id}>
         <div><strong>{row.ingredient_name}</strong><small>{row.offer.supplier_name} · {qty(row.order_qty)} {row.offer.order_unit}</small></div>
-        <span>{money(row.item_amount)}원</span>
+        <span>{money(row.item_amount)}원<HqSalePrice supply={row.item_amount} sale={row.with_margin_item_amount} /></span>
       </li>)}</ul>
     </div>
     <div className="ot-panel__actions">
@@ -137,7 +138,7 @@ function CartPanel({ order, accountId, supplierCount }: { order: ReturnType<type
       <div className="t-summary">
         <div><span>품목</span><span>{items.length}개</span></div>
         <div><span>공급사</span><span>{supplierCount}곳</span></div>
-        <div className="is-total"><span>상품 금액</span><span>{money(order.preview?.item_amount || 0)}원</span></div>
+        <div className="is-total"><span>상품 금액</span><span>{money(order.preview?.item_amount || 0)}원<HqSalePrice supply={order.preview?.item_amount || 0} sale={order.preview?.with_margin_item_amount} /></span></div>
       </div>
       <button type="button" className="t-btn is-primary is-large is-block" disabled={!order.canSubmit} onClick={() => void order.submit()}>
         {order.attempted ? '이전 발주 결과를 확인해주세요' : order.busy && order.preview ? '확인 중…' : '공급사별 발주 확정'}

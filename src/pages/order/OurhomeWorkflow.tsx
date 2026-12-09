@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import LoadingScreen from '../../components/LoadingScreen'
 import { getOurhomeProducts, getOurhomeOrders, type OurhomeProduct, type OurhomeProducts, type OurhomeOrders } from '../../api/ourhome'
 
+type SyncJob = { job_id?: string; status?: 'RUNNING' | 'DONE' | 'FAILED'; message?: string; products?: number; changed?: number }
 type Props = { accountId: string; siteCode: string; siteName: string; deliveryDates: string[]; disabled: boolean }
 const money = (value: string) => value.trim() && Number.isFinite(Number(value)) ? `${Number(value).toLocaleString('ko-KR')}원` : '미제공'
 /** 아워홈 마감정보(orderdtInfo "D-2 / 15:00", "D2")를 D-N 표기로, 마감시간(HHMM)을 HH:MM으로 */
@@ -32,16 +33,54 @@ export default function OurhomeWorkflow({ accountId, siteCode, siteName, deliver
   const [syncing, setSyncing] = useState(false)
   const [syncMessage, setSyncMessage] = useState('')
   const syncingRef = useRef(false)
+  const syncTimer = useRef<number | null>(null)
+  useEffect(() => () => { if (syncTimer.current) window.clearTimeout(syncTimer.current) }, [])
+  /** 응답이 JSON이 아니면(nginx 시간 초과 HTML 등) 읽을 수 있는 문구로 바꾼다. */
+  const readJson = async (response: Response) => {
+    const body = await response.text()
+    try { return JSON.parse(body) as SyncJob }
+    catch { throw new Error(response.status === 504 || response.status === 502 ? '서버 응답 시간이 초과되었습니다. 저장은 계속될 수 있으니 잠시 후 상태를 다시 확인해 주세요.' : `서버 응답을 읽지 못했습니다(${response.status}). 잠시 후 다시 시도해 주세요.`) }
+  }
+  /** 백그라운드 저장 작업을 3초마다 확인한다. 화면을 떠나도 서버 작업은 계속된다. */
+  const watchJob = (job: SyncJob) => {
+    if (syncTimer.current) window.clearTimeout(syncTimer.current)
+    setSyncMessage(job.message || '')
+    if (job.status !== 'RUNNING') { syncingRef.current = false; setSyncing(false); return }
+    syncingRef.current = true; setSyncing(true)
+    syncTimer.current = window.setTimeout(async () => {
+      try {
+        const response = await fetch(buildApiUrl('/v2/supplier-integration/ourhome/sync-catalog/jobs/' + encodeURIComponent(job.job_id || '')))
+        const data = await readJson(response)
+        if (!response.ok) throw new Error(data.message || '저장 상태를 확인하지 못했습니다.')
+        watchJob(data)
+      } catch (e) {
+        syncingRef.current = false; setSyncing(false)
+        setSyncMessage(e instanceof Error ? e.message : '저장 상태를 확인하지 못했습니다.')
+      }
+    }, 3000)
+  }
+  // 화면을 다시 열면 이 사업장에서 돌고 있는(또는 방금 끝난) 저장 작업을 이어서 보여 준다.
+  useEffect(() => {
+    let alive = true
+    fetch(buildApiUrl('/v2/supplier-integration/ourhome/sync-catalog/jobs?siteCode=' + encodeURIComponent(siteCode)))
+      .then(async response => response.ok ? readJson(response) : null)
+      .then(job => { if (alive && job?.job_id) watchJob(job) })
+      .catch(() => undefined)
+    return () => { alive = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [siteCode])
   const syncCatalog = async () => {
     if (!accountId || !date || syncingRef.current) return
     syncingRef.current = true; setSyncing(true); setSyncMessage('')
     try {
       const response = await fetch(buildApiUrl('/v2/supplier-integration/ourhome/sync-catalog'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ account_id: accountId, siteCode, deliveryDate: date, user_id: localStorage.getItem('user_id') || '' }) })
-      const data = await response.json()
+      const data = await readJson(response)
       if (!response.ok) throw new Error(data.message || '상품 저장 실패')
-      setSyncMessage(siteName + ' · ' + date + ' 상품 ' + data.products + '건 저장 완료')
-    } catch (e) { setSyncMessage(e instanceof Error ? e.message : '상품 저장 실패') }
-    finally { syncingRef.current = false; setSyncing(false) }
+      watchJob(data)
+    } catch (e) {
+      syncingRef.current = false; setSyncing(false)
+      setSyncMessage(e instanceof Error ? e.message : '상품 저장 실패')
+    }
   }
   const cancel = () => {
     request.current?.abort(); request.current = null; version.current++
@@ -80,7 +119,6 @@ export default function OurhomeWorkflow({ accountId, siteCode, siteName, deliver
     } finally { if (id === version.current) { setBusy(false); request.current = null } }
   }
   return <div className="ourhome-workflow" aria-busy={busy}>
-    {syncing ? <LoadingScreen overlay message={siteName + ' · ' + date + ' 아워홈 전체 상품을 저장하고 있습니다. 상품이 많아 몇 분 걸릴 수 있습니다.'} /> : null}
     {busy ? <LoadingScreen compact message="아워홈에서 조회하고 있습니다." /> : null}
     <nav className="supplier-switch supplier-task-switch" aria-label="아워홈 업무 선택">{([['products', '상품·판가'], ['orders', '주문·입고'], ['integration', '연동 관리']] as const).map(([value, label]) =>
       <button type="button" key={value} aria-pressed={tab === value} onClick={() => { cancel(); setTab(value) }}>{label}</button>)}</nav>
@@ -91,7 +129,7 @@ export default function OurhomeWorkflow({ accountId, siteCode, siteName, deliver
         <button type="button" disabled={busy || syncing || disabled || !date || !accountId} onClick={() => void syncCatalog()}>{syncing ? '전체 상품 저장 중…' : '이 사업장 연결·상품 저장'}</button>
         <p>선택 납품일의 아워홈 전체 상품·판가를 이 거래처로 저장합니다(검색어·페이지와 무관). 발주 화면에서 납품일을 고르면 자동으로도 준비되며, 결과는 위 '동기화 상태'에 쌓입니다. <Link to={'/order_manager/product-order?account_id=' + encodeURIComponent(accountId)}>통합 상품발주로 이동</Link></p>
       </div>
-      {syncMessage && <div role="status" className="supplier-integration-message">{syncMessage}</div>}
+      {syncMessage && <div role="status" className="supplier-integration-message">{syncing ? siteName + ' · ' : ''}{syncMessage}{syncing ? ' — 다른 화면으로 가도 서버에서 계속 저장합니다.' : ''}</div>}
     </> : tab === 'products' ? <>
       <div className="supplier-integration-toolbar">
         <label>납품일<select aria-label="아워홈 납품일" value={date} disabled={disabled || syncing} onChange={event => { reset(); setDate(event.target.value) }}><option value="">선택</option>{deliveryDates.map(value => <option key={value} value={value}>{value}</option>)}</select></label>

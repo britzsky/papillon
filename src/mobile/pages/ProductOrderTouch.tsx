@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import TouchLayout from '../TouchLayout'
 import TouchIcon from '../TouchIcon'
+import HqSalePrice from '../../components/HqSalePrice'
 import BatchResultList from '../BatchResultList'
 import { useProductOrder, lineKey, SOURCE_REASON, type CartLine } from '../../features/order/useProductOrder'
 import { preparationLabel, useCatalogPreparation } from '../../features/order/useCatalogPreparation'
@@ -40,7 +41,7 @@ function Content({ accountId, initialSource, methodBar, favorites }: { accountId
       {Object.entries(p.groups).map(([key, lines]) => <section key={key} className="po-group">
         <h3><span className="t-dot">{lines[0].offer.supplier_name.slice(0, 1)}</span><span>{lines[0].offer.supplier_name} · {lines[0].offer.external_site_name || lines[0].offer.external_site_code}<small>납품 {lines[0].date}</small></span></h3>
         <ul>{lines.map(line => <li key={lineKey(line)}>
-          <div className="po-line__name"><strong>{line.offer.product_name}</strong><small>{won(line.quantity * line.offer.purchase_price)}</small></div>
+          <div className="po-line__name"><strong>{line.offer.product_name}</strong><small>{won(line.quantity * line.offer.purchase_price)}<HqSalePrice supply={line.offer.purchase_price} sale={line.offer.with_margin_purchase_price} qty={line.quantity} /></small></div>
           {/* 재고 식재료: 위에서 고른 것 또는 서버가 맞힌 것. 틀리면 여기서 바꾼다(2026-10-23) */}
           <label className={`po-line__stock${line.source ? '' : ' is-empty'}`}><span>재고</span>
             <TouchSelect disabled={p.busy || p.locked} value={line.source} onChange={e => p.setLineSource(line, e.target.value)}>
@@ -65,7 +66,7 @@ function Content({ accountId, initialSource, methodBar, favorites }: { accountId
       <div className="t-summary">
         <div><span>품목</span><span>{p.cart.length}개</span></div>
         <div><span>발주서</span><span>{Object.keys(p.groups).length}건</span></div>
-        <div className="is-total"><span>상품 금액</span><span>{won(p.cartTotal)}</span></div>
+        <div className="is-total"><span>상품 금액</span><span>{won(p.cartTotal)}<HqSalePrice supply={p.cartTotal} sale={p.cart.reduce((sum, line) => sum + line.quantity * (line.offer.with_margin_purchase_price ?? line.offer.purchase_price), 0)} /></span></div>
       </div>
       <button type="button" className="t-btn is-primary is-large is-block" disabled={!p.canOrder} onClick={() => void p.order()}>{p.busy && p.locked ? '발주 중…' : '공급사별 발주 확정'}</button>
       <div className="po-row">
@@ -114,7 +115,7 @@ function Content({ accountId, initialSource, methodBar, favorites }: { accountId
             <button type="button" className="po-offer__heart" aria-pressed={o.favorite_yn === 'Y'} aria-label={`${o.product_name} 나만의 식재료${o.favorite_yn === 'Y' ? ' 해제' : ' 지정'}`} onClick={() => void p.toggleFavorite(o)}>{o.favorite_yn === 'Y' ? '♥' : '♡'}</button></span>
           <strong>{o.product_name}</strong>
           <small>{o.supplier_item_code} · {o.base_qty}{o.base_unit}/{o.order_unit}</small>
-          <span className="po-offer__price">{won(o.purchase_price)}</span>
+          <span className="po-offer__price">{won(o.purchase_price)}<HqSalePrice supply={o.purchase_price} sale={o.with_margin_purchase_price} /></span>
           {(o.orderability_reason || o.availability_reason) && <small className={blocked ? 'po-offer__warn' : ''}>{o.orderability_reason || o.availability_reason}</small>}
           <button type="button" className={`t-btn is-block ${added ? '' : 'is-soft'}`} disabled={!p.canAdd(o)} onClick={() => p.addToCart(o)}>{added ? '담김' : blocked ? '주문 불가' : '담기'}</button>
         </article>

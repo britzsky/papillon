@@ -11,6 +11,7 @@ import { clearOrderCart, loadOrderCart, saveOrderCart } from '../../features/ord
 import { preparationLabel, useCatalogPreparation } from '../../features/order/useCatalogPreparation'
 import './ShortageOrderTouch.css'
 import TouchSelect from '../TouchSelect'
+import HqSalePrice from '../../components/HqSalePrice'
 import { confirmDialog } from '../../utils/dialog'
 
 const FILTERS: { key: ShortageStockFilter; label: string; icon: TouchIconName }[] = [
@@ -163,7 +164,7 @@ export default function ShortageOrderTouch({ methodBar, fixedSource, title, reco
           {row.menu_names.filter(Boolean).length > 0 && <p className="mo-menus">포함 메뉴: {row.menu_names.filter(Boolean).join(', ')}</p>}
           {row.issues.map(issue => <p key={issue} className="mo-issue">{issue}</p>)}
           {offer && <div className="mo-qty">
-            <div><b>주문 수량</b><small>{offer.order_unit} 단위 · {offer.quantity_basis === 'MANUAL' ? '직접 입력' : `권장 ${number(offer.recommended_qty)}`}{selection ? ` · ${money(qty * offer.purchase_price)}원` : ''}</small></div>
+            <div><b>주문 수량</b><small>{offer.order_unit} 단위 · {offer.quantity_basis === 'MANUAL' ? '직접 입력' : `권장 ${number(offer.recommended_qty)}`}{selection ? ` · ${money(qty * offer.purchase_price)}원` : ''}{selection ? <HqSalePrice supply={offer.purchase_price} sale={offer.with_margin_purchase_price} qty={qty} /> : null}</small></div>
             <div className="mo-stepper">
               <button type="button" aria-label="줄이기" disabled={!selection || o.loading} onClick={() => setQty(row, qty - step)}>−</button>
               <input type="text" inputMode="decimal" aria-label={`${row.ingredient_name} 발주수량`} disabled={!selection || o.loading} value={qty} onChange={e => setQty(row, Number(e.target.value.replace(/[^0-9.]/g, '')) || 0)} />
@@ -175,7 +176,7 @@ export default function ShortageOrderTouch({ methodBar, fixedSource, title, reco
             <div className="mo-picked__row">
               <ProductImage zoomable src={offer.thumbnail_url || offer.image_url || undefined} fullSrc={offer.image_url || undefined} name={offer.product_name} />
               <div>
-                <strong>{money(offer.purchase_price)}원 / {offer.order_unit}</strong>
+                <strong>{money(offer.purchase_price)}원 / {offer.order_unit}<HqSalePrice supply={offer.purchase_price} sale={offer.with_margin_purchase_price} /></strong>
                 <small>{per100(offer, row.base_unit) || '-'} · {offer.orderability_status === 'AVAILABLE' ? '발주 가능' : '확인 필요'}{offer.lead_time_days ? ` D-${offer.lead_time_days}` : ''}</small>
                 <small className="mo-picked__name"><i className={`mo-dot is-${offer.supplier_code}`} aria-hidden="true" />{offer.supplier_name} · {offer.product_name}
                   <FavoriteProductHeart key={offer.supplier_product_id} accountId={o.accountId} supplierProductId={offer.supplier_product_id} productName={offer.product_name} favorite={offer.favorite_yn === 'Y'} /></small>
@@ -189,7 +190,7 @@ export default function ShortageOrderTouch({ methodBar, fixedSource, title, reco
               const on = Boolean(selection) && x.supplier_offer_id === selection?.supplier_offer_id
               return <li key={x.supplier_offer_id} className={on ? 'is-on' : ''}>
                 <ProductImage src={x.thumbnail_url || x.image_url || undefined} fullSrc={x.image_url || undefined} name={x.product_name} />
-                <div><strong>{x.product_name}</strong><small><i className={`mo-dot is-${x.supplier_code}`} aria-hidden="true" />{x.orderable ? `${money(x.purchase_price)}원 / ${per100(x, row.base_unit) || x.order_unit}` : x.availability_reason || '발주 불가'}</small></div>
+                <div><strong>{x.product_name}</strong><small><i className={`mo-dot is-${x.supplier_code}`} aria-hidden="true" />{x.orderable ? `${money(x.purchase_price)}원 / ${per100(x, row.base_unit) || x.order_unit}` : x.availability_reason || '발주 불가'}{x.orderable ? <HqSalePrice supply={x.purchase_price} sale={x.with_margin_purchase_price} /> : null}</small></div>
                 <button type="button" className={`mo-pick${on ? ' is-on' : ''}`} disabled={!x.orderable || o.loading || on} onClick={() => void choose(row, x.supplier_offer_id)}>{on ? '선택됨' : '선택'}</button>
               </li>
             })}</ul>
@@ -213,11 +214,12 @@ export default function ShortageOrderTouch({ methodBar, fixedSource, title, reco
         {(() => {
           const rows = previewBy(reviewFilter || undefined)
           const total = rows.reduce((sum, row) => sum + Number(row.item_amount || 0), 0)
+          const saleTotal = rows.reduce((sum, row) => sum + Number(row.with_margin_item_amount ?? row.item_amount ?? 0), 0)
           return <article className="t-card mo-review__card">
             <header><b>발주서 미리보기</b><span><em className="is-OURHOME">아워홈</em> · <em className="is-WELSTORY">삼성웰스토리</em></span></header>
-            <ul>{rows.map(row => <li key={row.ingredient_id}><span>{row.ingredient_name}<small>{row.offer.product_name} · {number(row.order_qty)}{row.offer.order_unit}</small></span><i className={`mo-dot is-${row.offer.supplier_code}`} aria-hidden="true" /><b>{money(row.item_amount)}원</b></li>)}</ul>
+            <ul>{rows.map(row => <li key={row.ingredient_id}><span>{row.ingredient_name}<small>{row.offer.product_name} · {number(row.order_qty)}{row.offer.order_unit}</small></span><i className={`mo-dot is-${row.offer.supplier_code}`} aria-hidden="true" /><b>{money(row.item_amount)}원<HqSalePrice supply={row.item_amount} sale={row.with_margin_item_amount} /></b></li>)}</ul>
             {!rows.length && <p className="mo-review__empty">이 공급사에 담은 품목이 없어요.</p>}
-            <div className="mo-review__total"><span>총계</span><b>{money(total)}원</b></div>
+            <div className="mo-review__total"><span>총계</span><b>{money(total)}원<HqSalePrice supply={total} sale={saleTotal} /></b></div>
           </article>
         })()}
         {warnings.length > 0 && <ul className="so-review__warn">{warnings.map(w => <li key={w.row.ingredient_id}>{w.row.ingredient_name}: {w.text}</li>)}</ul>}

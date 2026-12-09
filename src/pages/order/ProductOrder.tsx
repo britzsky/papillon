@@ -6,6 +6,7 @@ import { useSearchParams } from 'react-router-dom'
 import TopMenuLayout from '../../components/TopMenuLayout'
 import BatchOrderResults from '../../components/BatchOrderResults'
 import ProductImage from '../../components/ProductImage'
+import HqSalePrice from '../../components/HqSalePrice'
 import type { SupplierOffer } from '../../api/supplierIntegration'
 import { lineKey, useProductOrder, SOURCE_REASON, type CartLine } from '../../features/order/useProductOrder'
 import { deadlineInfo } from '../../features/order/orderDeadline'
@@ -79,7 +80,7 @@ function OfferCard({ offer, inCart, canAdd, onAdd, cheapest, line, onQty, disabl
     {deadline && !deadline.passed
       ? <span className={`pos-card__deadline${deadline.soon ? ' is-soon' : ''}`} title={reason}><span><span aria-hidden>⏰</span> 마감 {deadline.text}</span>{deadline.left ? <small className="pos-card__left">{deadline.left}</small> : null}</span>
       : offer.orderability_status === 'REVIEW_REQUIRED' ? <span className="pos-card__deadline is-unknown" title={reason}><span><span aria-hidden>⏰</span> 마감 시간 미확인</span></span> : null}
-    <div className="pos-card__price-row"><b className="pos-card__price">{won(offer.purchase_price)}<small>/{offer.order_unit}</small></b>{cost ? <span className="rd-muted">{cost.per}당 {won(cost.value)}</span> : null}</div>
+    <div className="pos-card__price-row"><b className="pos-card__price">{won(offer.purchase_price)}<small>/{offer.order_unit}</small></b>{cost ? <span className="rd-muted">{cost.per}당 {won(cost.value)}</span> : null}<HqSalePrice supply={offer.purchase_price} sale={offer.with_margin_purchase_price} /></div>
     <div className="pos-card__foot">
       {line ? <span className="rd-stepper">
         <button type="button" aria-label={`${offer.product_name} 수량 줄이기`} disabled={disabled || line.quantity <= line.offer.minimum_order_qty} onClick={() => onQty(line, stepQty(line, -1))}>−</button>
@@ -177,13 +178,13 @@ function ProductOrderContent({ accountId, initialSource, embedded, favorites, he
           <h3><span className={`pos-chip ${supplierTone(lines[0].offer.supplier_code)}`}>{lines[0].offer.supplier_name}</span>{lines[0].offer.external_site_name || lines[0].offer.external_site_code} · {lines[0].date}</h3>
           {lines.map(line => <div key={lineKey(line)} className="pos-line">
             <span className="pos-line__image"><ProductImage compact src={line.offer.thumbnail_url || line.offer.image_url} name={line.offer.product_name} /></span>
-            <span className="pos-line__info"><strong title={line.offer.product_name}>{line.offer.product_name}</strong><small>{won(line.offer.purchase_price)} / {line.offer.order_unit}</small></span>
+            <span className="pos-line__info"><strong title={line.offer.product_name}>{line.offer.product_name}</strong><small>{won(line.offer.purchase_price)} / {line.offer.order_unit}<HqSalePrice supply={line.offer.purchase_price} sale={line.offer.with_margin_purchase_price} /></small></span>
             <span className="pos-stepper">
               <button type="button" aria-label={`${line.offer.product_name} 수량 줄이기`} disabled={busy || locked || line.quantity <= line.offer.minimum_order_qty} onClick={() => setLineQuantity(line, stepQty(line, -1))}>−</button>
               <input aria-label={`${line.offer.product_name} 발주수량`} disabled={busy || locked} type="number" min={line.offer.minimum_order_qty} step={line.offer.order_increment_qty} value={line.quantity} onChange={e => setLineQuantity(line, Number(e.target.value))} />
               <button type="button" aria-label={`${line.offer.product_name} 수량 늘리기`} disabled={busy || locked} onClick={() => setLineQuantity(line, stepQty(line, 1))}>+</button>
             </span>
-            <b className="pos-line__amount">{won(line.quantity * line.offer.purchase_price)}</b>
+            <b className="pos-line__amount">{won(line.quantity * line.offer.purchase_price)}<HqSalePrice supply={line.offer.purchase_price} sale={line.offer.with_margin_purchase_price} qty={line.quantity} /></b>
             {/* 재고 식재료: 위에서 고른 것 또는 서버가 맞힌 것. 틀리면 여기서 바꾼다(2026-10-23) */}
             <span className={`pos-line__stock${line.source ? '' : ' is-empty'}`}>
               <span aria-hidden>→</span>
@@ -236,13 +237,14 @@ function FavoriteOrderList(p: FavoriteListProps) {
   const reviewCard = (code: 'OURHOME' | 'WELSTORY' | '', label: string) => {
     const lines = p.cart.filter(line => !code || line.offer.supplier_code === code)
     const total = lines.reduce((sum, line) => sum + line.quantity * line.offer.purchase_price, 0)
+    const saleTotal = lines.reduce((sum, line) => sum + line.quantity * (line.offer.with_margin_purchase_price ?? line.offer.purchase_price), 0)
     return <article className={`rd-review__card${code ? ` is-${code}` : ' is-all'}`} aria-label={`${label} 발주서 미리보기`}>
       {code ? <p className="rd-review__legend"><span className={`is-${code}`}>{label}</span></p> : null}
       <h3>발주서 미리보기</h3>
       {!code ? <p className="rd-review__legend"><span className="is-OURHOME">아워홈</span><span className="is-WELSTORY">삼성웰스토리</span></p> : null}
       <ul>{lines.map(line => <li key={lineKey(line)}><span>{line.offer.product_name}<small>{line.quantity}{line.offer.order_unit} · {line.date} 납품</small></span><span className={`rd-review__dot is-${line.offer.supplier_code}`} aria-hidden="true" /><b>{won(line.quantity * line.offer.purchase_price)}</b></li>)}</ul>
       {!lines.length ? <p className="rd-review__empty">담은 상품이 없어요.</p> : null}
-      <div className="rd-review__total"><span>총 계</span><b>{won(total)}</b></div>
+      <div className="rd-review__total"><span>총 계</span><b>{won(total)}<HqSalePrice supply={total} sale={saleTotal} /></b></div>
     </article>
   }
   return <div className="rd rd-order rd-fav"><div className="rd-order__grid">
@@ -269,7 +271,7 @@ function FavoriteOrderList(p: FavoriteListProps) {
             </div>
             <div className="rd-order__offer">
               <span className="rd-fav__offer rd-fs-sm">
-                <span><b>{won(offer.purchase_price)}</b>({offer.order_unit}){cost ? ` / ${cost.per}당 ${won(cost.value)}` : ''} · <span className={available ? 'rd-text-ok' : 'rd-text-warn'}>{available ? '발주 가능' : reason || '납품일자·마감 확인 요망'}</span></span>
+                <span><b>{won(offer.purchase_price)}</b>({offer.order_unit}){cost ? ` / ${cost.per}당 ${won(cost.value)}` : ''}<HqSalePrice supply={offer.purchase_price} sale={offer.with_margin_purchase_price} /> · <span className={available ? 'rd-text-ok' : 'rd-text-warn'}>{available ? '발주 가능' : reason || '납품일자·마감 확인 요망'}</span></span>
                 <small className="rd-muted">{offer.supplier_item_code} · {offer.base_qty}{offer.base_unit}/{offer.order_unit}{deadline && !deadline.passed ? ` · 마감 ${deadline.text}` : ''}</small>
               </span>
             </div>

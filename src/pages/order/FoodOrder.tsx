@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom'
 import LoadingScreen from '../../components/LoadingScreen'
 import BatchOrderResults from '../../components/BatchOrderResults'
 import ProductImage from '../../components/ProductImage'
+import HqSalePrice from '../../components/HqSalePrice'
 import FavoriteProductHeart from '../../components/FavoriteProductHeart'
 import { recoverMixedProcurement, startNewMixedProcurement } from '../../api/mixedProcurement'
 import { createPortal } from 'react-dom'
@@ -102,7 +103,7 @@ function FoodOrder({ embedded = false, fixedSource, recommended = false }: { emb
             onClick={e => { if (o.orderable && !loading && !(e.target as HTMLElement).closest('.rd-pick__img')) choose(row, o.supplier_offer_id) }}>
             <span className="rd-pick__img"><ProductImage zoomable src={o.thumbnail_url || o.image_url || undefined} fullSrc={o.image_url || undefined} name={o.product_name} /></span>
             <button type="button" className="rd-pick__body" disabled={!o.orderable || loading} aria-pressed={on}>
-              <span className="rd-pick__price">{o.orderable ? <><b>{money(o.purchase_price)}원</b>({o.order_unit}){per100(o, row.base_unit) ? <> / {per100(o, row.base_unit)}</> : null}</> : <span className="rd-text-warn">{o.availability_reason || '발주 불가'}</span>}</span>
+              <span className="rd-pick__price">{o.orderable ? <><b>{money(o.purchase_price)}원</b>({o.order_unit}){per100(o, row.base_unit) ? <> / {per100(o, row.base_unit)}</> : null}<HqSalePrice supply={o.purchase_price} sale={o.with_margin_purchase_price} /></> : <span className="rd-text-warn">{o.availability_reason || '발주 불가'}</span>}</span>
               <span className="rd-pick__name">{o.supplier_offer_id === row.recommended_offer_id ? <em>★ 늘 쓰는</em> : null}{o.product_name}</span>
               {on ? <small className="rd-pick__tag is-on">✓ 선택한 상품</small> : o.orderable && cheapest && cheapest.o.supplier_offer_id === o.supplier_offer_id && row.offers.filter(x => x.orderable).length > 1 ? <small className="rd-pick__tag is-cheap">이게 더 싸요 ↓</small> : null}
             </button>
@@ -291,7 +292,7 @@ function FoodOrder({ embedded = false, fixedSource, recommended = false }: { emb
                     <strong className="rd-order__offer-title" title={offer.product_name}>{offer.supplier_offer_id === row.recommended_offer_id ? '★ ' : ''}{offer.product_name}</strong>
                     <FavoriteProductHeart key={offer.supplier_product_id} accountId={accountId} supplierProductId={offer.supplier_product_id} productName={offer.product_name} favorite={offer.favorite_yn === 'Y'} /></div>
                     : <strong className="rd-text-warn">발주 가능한 상품 없음</strong>}
-                  {offer ? <small className="rd-fs-sm">{money(offer.purchase_price)}원/{offer.order_unit}{per100(offer, row.base_unit) ? ` · ${per100(offer, row.base_unit)}` : ''} · {deliveryTerms(offer)}</small>
+                  {offer ? <small className="rd-fs-sm">{money(offer.purchase_price)}원/{offer.order_unit}<HqSalePrice supply={offer.purchase_price} sale={offer.with_margin_purchase_price} />{per100(offer, row.base_unit) ? ` · ${per100(offer, row.base_unit)}` : ''} · {deliveryTerms(offer)}</small>
                     : <small className="rd-text-warn rd-fs-xs">{blockedReasons(row.offers.map(o => o.availability_reason)) || '주문 가능한 공급사 상품 없음 — 상품 검색에서 직접 골라주세요'}</small>}
                   {warning ? <small className="rd-text-warn rd-fs-xs" role="status">{warning}</small> : null}
                   {cheaper ? <button type="button" className="rd-link" onClick={() => choose(row, cheaper.offer.supplier_offer_id)}>{cheaper.offer.supplier_name} {cheaper.offer.product_name} {cheaper.label}으로 바꾸기</button>
@@ -378,8 +379,8 @@ function FoodOrder({ embedded = false, fixedSource, recommended = false }: { emb
                   <small className="rd-muted">부족 {number(row.shortage_qty)}{row.base_unit} → {number(row.ordered_base_qty)}{row.base_unit} 주문</small>
                   {warning ? <small className="rd-text-warn" role="status">{warning}</small> : null}</div></div>
               <span className="is-num">{number(row.order_qty)} {row.offer.order_unit}</span>
-              <span className="is-num">{money(row.offer.purchase_price)}원</span>
-              <span className="is-num"><b>{money(row.item_amount)}원</b>{row.supply_amount === null ? <small className="rd-muted">{taxLabel(row.tax_type)}</small> : null}</span>
+              <span className="is-num">{money(row.offer.purchase_price)}원<HqSalePrice supply={row.offer.purchase_price} sale={row.offer.with_margin_purchase_price} /></span>
+              <span className="is-num"><b>{money(row.item_amount)}원</b><HqSalePrice supply={row.item_amount} sale={row.with_margin_item_amount} />{row.supply_amount === null ? <small className="rd-muted">{taxLabel(row.tax_type)}</small> : null}</span>
             </div> })}
           <div className="rd-preview__subtotal"><span className="rd-muted">소계</span><b>{money(sheet.amount)}원</b></div>
         </article>)}
@@ -389,7 +390,7 @@ function FoodOrder({ embedded = false, fixedSource, recommended = false }: { emb
         <BatchOrderResults result={batchResult} accountId={accountId} />
       </div>
       <footer className="rd-preview__foot">
-        <div><span className="rd-muted rd-fs-sm">상품금액 합계</span><strong className="shortage-order-total">{money(preview.item_amount)}원</strong></div>
+        <div><span className="rd-muted rd-fs-sm">상품금액 합계</span><strong className="shortage-order-total">{money(preview.item_amount)}원</strong><HqSalePrice supply={preview.item_amount} sale={preview.with_margin_item_amount} /></div>
         <div className="shortage-order-actions rd-preview__actions">
           <button type="button" className="rd-btn print-button" disabled={submitting} onClick={printPreview}><PrintIcon />미리보기 인쇄</button>
           <button type="button" className="rd-btn" disabled={submitting} onClick={closePreview}>돌아가서 고치기</button>

@@ -30,6 +30,8 @@ export type ShortageOffer = {
   base_qty: number
   package_base_qty: number
   purchase_price: number
+  /** 이익율 포함 단가(본사 응답에만 따로 옴) */
+  with_margin_purchase_price?: number
   minimum_order_qty: number
   order_increment_qty: number
   recommended_qty: number
@@ -106,10 +108,10 @@ export type OrderSelection = { delivery_terms_confirmed?: boolean; ingredient_id
 /** missing_recipe_menus: 1인분 식재료(레시피)가 없어 계산에서 뺀 메뉴(2026-11-23, '레시피 없는 메뉴' 표시한 것은 제외) */
 export type ShortageResult = { criteria: ShortageCriteria; ingredients: ShortageRow[]; unconfigured_count: number; checked_at: string; missing_recipe_menus?: { menu_id: string; menu_name: string }[] }
 export type PreviewRow = Omit<ShortageRow, 'offers'> & {
-  delivery_terms_confirmed?: boolean; offer: ShortageOffer; order_qty: number; ordered_base_qty: number; item_amount: number
+  delivery_terms_confirmed?: boolean; offer: ShortageOffer; order_qty: number; ordered_base_qty: number; item_amount: number; with_margin_item_amount?: number
   supply_amount: number | null; vat_amount: number | null; tax_type: string
 }
-export type OrderPreview = { criteria: ShortageCriteria; items: PreviewRow[]; item_amount: number }
+export type OrderPreview = { criteria: ShortageCriteria; items: PreviewRow[]; item_amount: number; with_margin_item_amount?: number }
 
 async function read<T>(response: Response): Promise<T> {
   const body = await response.json()
