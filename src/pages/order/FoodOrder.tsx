@@ -292,7 +292,7 @@ function FoodOrder({ embedded = false, fixedSource, recommended = false }: { emb
                     <strong className="rd-order__offer-title" title={offer.product_name}>{offer.supplier_offer_id === row.recommended_offer_id ? '★ ' : ''}{offer.product_name}</strong>
                     <FavoriteProductHeart key={offer.supplier_product_id} accountId={accountId} supplierProductId={offer.supplier_product_id} productName={offer.product_name} favorite={offer.favorite_yn === 'Y'} /></div>
                     : <strong className="rd-text-warn">발주 가능한 상품 없음</strong>}
-                  {offer ? <small className="rd-fs-sm">{money(offer.purchase_price)}원/{offer.order_unit}<HqSalePrice supply={offer.purchase_price} sale={offer.with_margin_purchase_price} />{per100(offer, row.base_unit) ? ` · ${per100(offer, row.base_unit)}` : ''} · {deliveryTerms(offer)}</small>
+                  {offer ? <><small className="rd-fs-sm">{money(offer.purchase_price)}원/{offer.order_unit}{per100(offer, row.base_unit) ? ` · ${per100(offer, row.base_unit)}` : ''} · {deliveryTerms(offer)}</small><HqSalePrice supply={offer.purchase_price} sale={offer.with_margin_purchase_price} /></>
                     : <small className="rd-text-warn rd-fs-xs">{blockedReasons(row.offers.map(o => o.availability_reason)) || '주문 가능한 공급사 상품 없음 — 상품 검색에서 직접 골라주세요'}</small>}
                   {warning ? <small className="rd-text-warn rd-fs-xs" role="status">{warning}</small> : null}
                   {cheaper ? <button type="button" className="rd-link" onClick={() => choose(row, cheaper.offer.supplier_offer_id)}>{cheaper.offer.supplier_name} {cheaper.offer.product_name} {cheaper.label}으로 바꾸기</button>
@@ -390,7 +390,7 @@ function FoodOrder({ embedded = false, fixedSource, recommended = false }: { emb
         <BatchOrderResults result={batchResult} accountId={accountId} />
       </div>
       <footer className="rd-preview__foot">
-        <div><span className="rd-muted rd-fs-sm">상품금액 합계</span><strong className="shortage-order-total">{money(preview.item_amount)}원</strong><HqSalePrice supply={preview.item_amount} sale={preview.with_margin_item_amount} /></div>
+        <div><span className="rd-muted rd-fs-sm">상품금액 합계</span><strong className="shortage-order-total">{money(preview.item_amount)}원<HqSalePrice supply={preview.item_amount} sale={preview.with_margin_item_amount} /></strong></div>
         <div className="shortage-order-actions rd-preview__actions">
           <button type="button" className="rd-btn print-button" disabled={submitting} onClick={printPreview}><PrintIcon />미리보기 인쇄</button>
           <button type="button" className="rd-btn" disabled={submitting} onClick={closePreview}>돌아가서 고치기</button>

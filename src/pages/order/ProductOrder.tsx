@@ -80,7 +80,7 @@ function OfferCard({ offer, inCart, canAdd, onAdd, cheapest, line, onQty, disabl
     {deadline && !deadline.passed
       ? <span className={`pos-card__deadline${deadline.soon ? ' is-soon' : ''}`} title={reason}><span><span aria-hidden>⏰</span> 마감 {deadline.text}</span>{deadline.left ? <small className="pos-card__left">{deadline.left}</small> : null}</span>
       : offer.orderability_status === 'REVIEW_REQUIRED' ? <span className="pos-card__deadline is-unknown" title={reason}><span><span aria-hidden>⏰</span> 마감 시간 미확인</span></span> : null}
-    <div className="pos-card__price-row"><b className="pos-card__price">{won(offer.purchase_price)}<small>/{offer.order_unit}</small></b>{cost ? <span className="rd-muted">{cost.per}당 {won(cost.value)}</span> : null}<HqSalePrice supply={offer.purchase_price} sale={offer.with_margin_purchase_price} /></div>
+    <div className="pos-card__price-row"><b className="pos-card__price">{won(offer.purchase_price)}<small>/{offer.order_unit}</small><HqSalePrice supply={offer.purchase_price} sale={offer.with_margin_purchase_price} /></b>{cost ? <span className="rd-muted">{cost.per}당 {won(cost.value)}</span> : null}</div>
     <div className="pos-card__foot">
       {line ? <span className="rd-stepper">
         <button type="button" aria-label={`${offer.product_name} 수량 줄이기`} disabled={disabled || line.quantity <= line.offer.minimum_order_qty} onClick={() => onQty(line, stepQty(line, -1))}>−</button>
@@ -271,7 +271,7 @@ function FavoriteOrderList(p: FavoriteListProps) {
             </div>
             <div className="rd-order__offer">
               <span className="rd-fav__offer rd-fs-sm">
-                <span><b>{won(offer.purchase_price)}</b>({offer.order_unit}){cost ? ` / ${cost.per}당 ${won(cost.value)}` : ''}<HqSalePrice supply={offer.purchase_price} sale={offer.with_margin_purchase_price} /> · <span className={available ? 'rd-text-ok' : 'rd-text-warn'}>{available ? '발주 가능' : reason || '납품일자·마감 확인 요망'}</span></span>
+                <span><b>{won(offer.purchase_price)}</b>({offer.order_unit}){cost ? ` / ${cost.per}당 ${won(cost.value)}` : ''} · <span className={available ? 'rd-text-ok' : 'rd-text-warn'}>{available ? '발주 가능' : reason || '납품일자·마감 확인 요망'}</span></span><HqSalePrice supply={offer.purchase_price} sale={offer.with_margin_purchase_price} />
                 <small className="rd-muted">{offer.supplier_item_code} · {offer.base_qty}{offer.base_unit}/{offer.order_unit}{deadline && !deadline.passed ? ` · 마감 ${deadline.text}` : ''}</small>
               </span>
             </div>
