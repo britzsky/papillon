@@ -20,3 +20,6 @@ body.workspace-ui > :is(#root, :not(#root)) .rd-margin-rates .margin-rates__inpu
 .rd-margin-rates .margin-rates__sub { margin: 14px 0 4px; font-size: 14px; font-weight: 700; }
 .rd-margin-rates .margin-rates__msg { margin: 0 0 10px; padding: 10px 14px; border: 1px solid #b7dcc4; border-radius: 12px; background: #eef8f1; color: #14532d; }
 .rd-margin-rates .margin-rates__msg.is-error { border-color: var(--rd-red-line); background: var(--rd-red-soft); color: var(--rd-red-ink); }
+/* 거래처 유형 표시(요양원·도소매·산업체·학교 …) */
+.rd-margin-rates .margin-rates__type { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #eef2f7; color: #334155; font-size: 12px; font-weight: 600; }
+.rd-margin-rates .margin-rates__type.is-type-2 { background: #fef3c7; color: #92400e; }

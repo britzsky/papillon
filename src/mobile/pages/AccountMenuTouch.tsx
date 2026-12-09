@@ -8,7 +8,7 @@ import MenuLikeConfirmModal from '../../pages/operations/MenuLikeConfirmModal'
 import MenuAliasList from '../../components/MenuAliasList'
 import RecipeViewModal from '../../components/RecipeViewModal'
 import RecipeRegisterModal from '../../components/RecipeRegisterModal'
-import { accountIngredientCost, useAccountMenuManager } from '../../features/operations/useAccountMenuManager'
+import { useAccountMenuManager } from '../../features/operations/useAccountMenuManager'
 import { mealCategoryOptions, mealPlanTypeOptions, menuGubunOptions, menuTypeOptions, qtyUnitOptions } from '../../pages/operations/menuManagerShared'
 import { planningCostSourceLabels } from '../../utils/planningCost'
 import type { MenuManagerItem } from '../../api/operations'
@@ -17,7 +17,6 @@ import TouchSelect from '../TouchSelect'
 
 type View = 'mine' | 'add'
 const PAGE = 48
-const won = (value: number) => `${Math.round(value).toLocaleString('ko-KR')}원`
 const optionText = (options: readonly { value: string; text: string }[], value: unknown) => options.find(o => o.value === String(value))?.text || ''
 
 /**
@@ -35,11 +34,8 @@ export default function AccountMenuTouch() {
   const mine = m.assignedMenus.filter(item => (!category || item.meal_category === category)
     && (!m.keywordFilter.trim() || `${item.menu_name}`.toLowerCase().includes(m.keywordFilter.trim().toLowerCase())))
   const assignedIds = new Set(m.assignedMenus.map(item => item.menu_id))
-  const costOf = (item: MenuManagerItem) => {
-    if (item.menu_id === m.activeMenu?.menu_id) return { value: m.activeMenuCost.total, complete: !m.isDetailLoading && m.activeDetailItems.length > 0 && m.activeMenuCost.missingCount === 0 }
-    const value = item.menu_cost_per_person ?? 0
-    return { value, complete: item.menu_cost_complete !== false && value > 0 }
-  }
+  // 현장 전용 화면: 원가 금액은 보이지 않는다(2026-12-09 — 현장은 공급가를 모름). 산정 여부만
+  const costOf = (item: MenuManagerItem) => ({ complete: item.menu_cost_complete !== false })
   const chooseCategory = (value: string) => { setCategory(value); m.setSelectedMealCategory(value); setLimit(PAGE) }
 
   const toolbar = <>
@@ -62,11 +58,6 @@ export default function AccountMenuTouch() {
         </div>
       </div>
       <div className="am-panel__body">
-        <div className={`am-cost${m.activeMenuCost.missingCount > 0 ? ' is-incomplete' : ''}`}>
-          <span>예상 1인 원가</span>
-          <strong>{won(m.activeMenuCost.total)}</strong>
-          <small>{m.activeMenuCost.missingCount > 0 ? `미산정 식자재 ${m.activeMenuCost.missingCount}개` : '산정 완료'}</small>
-        </div>
         {assigned && <>
           <span className="am-label">메뉴유형</span>
           <div className="am-chips">{menuTypeOptions.map(option => <button key={option.value} type="button" className={String(menu.menu_type) === option.value ? 'is-active' : ''} onClick={() => m.handleAssignedMenuChange(menu.menu_id, 'menu_type', option.value)}>{option.text}</button>)}</div>
@@ -90,7 +81,6 @@ export default function AccountMenuTouch() {
         {m.detailError && <p className="t-msg is-error">{m.detailError}</p>}
         {m.ingredientError && <p className="t-msg is-warn">{m.ingredientError}</p>}
         <ul className="am-ings">{m.activeDetailItems.map(item => {
-          const cost = accountIngredientCost(item)
           return <li key={item.row_id} className="t-pc-embed">
             <div className="am-ings__pick">
               <TouchSelect aria-label="분류" value={item.category_name ?? ''} onChange={e => m.handleIngredientCategoryChange(menu.menu_id, item.row_id, e.target.value)}>
@@ -99,16 +89,12 @@ export default function AccountMenuTouch() {
               <IngredientSearchSelect options={m.ingredientOptions.filter(o => !item.category_name || o.category_name === item.category_name)}
                 placeholder="식자재 선택" selectedName={item.ingredient_name} value={item.ingredient_id} onChange={id => m.handleIngredientSelect(menu.menu_id, item.row_id, id)} />
             </div>
-            <p className={`am-product${item.cost_unit_cost == null ? ' is-missing' : ''}`}>{item.cost_unit_cost == null ? '단가 미확인' : `${Number(item.cost_unit_cost).toLocaleString('ko-KR')}원/${item.cost_base_unit || item.base_unit || ''}`}</p>
+            <p className={`am-product${item.cost_source ? '' : ' is-missing'}`}>{item.cost_source ? `단가 있음 · ${planningCostSourceLabels[item.cost_source] ?? item.cost_source}` : '단가 미확인'}</p>
             <div className="am-ings__qty">
               <input type="text" inputMode="decimal" aria-label="1인분 사용량" value={item.qty_num ?? item.required_qty} onChange={e => m.handleIngredientQtyChange(menu.menu_id, item.row_id, e.target.value.replace(/[^0-9.]/g, ''))} />
               <TouchSelect aria-label="단위" value={item.qty_unit ?? ''} onChange={e => m.handleIngredientUnitChange(menu.menu_id, item.row_id, e.target.value)}>
                 <option value="">단위</option>{qtyUnitOptions.map(unit => <option key={unit} value={unit}>{unit}</option>)}
               </TouchSelect>
-              <span className={`am-ings__cost${cost == null ? ' is-missing' : ''}`}>
-                {cost == null ? '원가 확인 필요' : won(cost)}
-                {item.cost_source && <small>{planningCostSourceLabels[item.cost_source] ?? item.cost_source}</small>}
-              </span>
             </div>
           </li>
         })}</ul>
@@ -118,7 +104,7 @@ export default function AccountMenuTouch() {
         {assigned && <button type="button" className="t-btn is-danger is-block" onClick={() => m.handleRemoveAssignedMenu(menu.menu_id)}>이 거래처에서 메뉴 빼기</button>}
         {!assigned && <button type="button" className="t-btn is-primary is-block" onClick={() => m.handleAssignMenu(menu.menu_id)}>이 거래처에 메뉴 담기</button>}
       </div>
-    </> : <div className="am-panel__body"><p className="am-hint">메뉴를 고르면 식자재·원가가 여기에 나옵니다.</p></div>}
+    </> : <div className="am-panel__body"><p className="am-hint">메뉴를 고르면 식자재가 여기에 나옵니다.</p></div>}
     <div className="am-panel__actions">
       {m.alert && <p className={`t-msg ${m.alert.type === 'error' ? 'is-error' : 'am-ok'}`} role="status" onClick={() => m.setAlert(null)}>{m.alert.message}</p>}
       <button type="button" className="t-btn is-primary is-large is-block" disabled={!m.selectedAccountId || m.isSaving} onClick={() => void m.handleSave()}>{m.isSaving ? '저장 중…' : '저장'}</button>
@@ -157,7 +143,7 @@ export default function AccountMenuTouch() {
           {item.like === 'Y' && <span className="am-card__like" aria-label="나만의 메뉴">♥</span>}
           <strong>{item.menu_name || '-'}</strong>
           <span className="am-card__tags">{item.meal_category && <span className="t-badge">{item.meal_category}</span>}{optionText(menuTypeOptions, item.menu_type) && <span className="t-badge is-accent">{optionText(menuTypeOptions, item.menu_type)}</span>}</span>
-          <span className={`am-card__cost${cost.complete ? '' : ' is-missing'}`}>{cost.complete ? `1인 ${won(cost.value)}` : '원가 미산정'}</span>
+          <span className={`am-card__cost${cost.complete ? '' : ' is-missing'}`}>{cost.complete ? '원가 산정됨' : '원가 미산정'}</span>
         </button>
       })}</div>
       {mine.length > limit && <button type="button" className="t-btn is-soft is-block am-more" onClick={() => setLimit(v => v + PAGE)}>더 보기 ({mine.length - limit}개 남음)</button>}

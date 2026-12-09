@@ -231,15 +231,19 @@ export function SavedBudgetCard({ accountId, tableId, revision }: { accountId: s
   const specials = s.meals.filter(meal => meal.special_yn === 'Y')
   return <div className={`rd-card rd-meals__box tmx-saved${s.over_budget ? ' is-over' : ''}`}>
     <h2 className="rd-h2">이번 주 식단가</h2>
-    <dl className="tmx-saved__nums">
+    {s.site_view ? <dl className="tmx-saved__nums">
+      {/* 현장: 공급가 원가는 모른다 — 식단가와 초과/이내만(판단은 서버가 공급가로) */}
       <div><dt>식단가 총액</dt><dd>{won(s.budget_total)}</dd></div>
-      <div><dt>원가 총액{s.seasoning_total ? <small className="rd-muted"> (양념 {won(s.seasoning_total)} 포함)</small> : null}</dt><dd>{won(s.cost_total)}</dd></div>
-      <div><dt>{s.balance < 0 ? '초과 금액' : '남은 금액'}</dt><dd className={s.balance < 0 ? 'tmx-text-over' : 'tmx-text-ok'}>{won(Math.abs(s.balance))}</dd></div>
-    </dl>
+      <div><dt>이번 주</dt><dd className={s.over_budget ? 'tmx-text-over' : 'tmx-text-ok'}>{s.over_budget ? '식단가 초과' : '식단가 이내'}</dd></div>
+    </dl> : <dl className="tmx-saved__nums">
+      <div><dt>식단가 총액</dt><dd>{won(s.budget_total)}</dd></div>
+      <div><dt>원가 총액{s.seasoning_total ? <small className="rd-muted"> (양념 {won(s.seasoning_total)} 포함)</small> : null}</dt><dd>{won(s.cost_total ?? 0)}</dd></div>
+      <div><dt>{(s.balance ?? 0) < 0 ? '초과 금액' : '남은 금액'}</dt><dd className={(s.balance ?? 0) < 0 ? 'tmx-text-over' : 'tmx-text-ok'}>{won(Math.abs(s.balance ?? 0))}</dd></div>
+    </dl>}
     <p className="rd-fs-sm">{s.message}</p>
     {specials.length ? <p className="rd-muted rd-fs-xs">특식: {specials.map(meal => `${meal.meal_date.slice(5)} ${meal.meal_slot_name}${meal.special_note ? `(${meal.special_note})` : ''}`).join(', ')}</p> : null}
     {s.meals.some(meal => meal.over_budget && meal.special_yn !== 'Y') ? <details className="rd-fs-xs"><summary>식단가를 넘은 끼니</summary>
-      <ul>{s.meals.filter(meal => meal.over_budget && meal.special_yn !== 'Y').map(meal => <li key={meal.meal_service_id}>{meal.meal_date.slice(5)} {meal.meal_slot_name} +{won(meal.difference)}</li>)}</ul>
+      <ul>{s.meals.filter(meal => meal.over_budget && meal.special_yn !== 'Y').map(meal => <li key={meal.meal_service_id}>{meal.meal_date.slice(5)} {meal.meal_slot_name}{meal.difference == null ? '' : ` +${won(meal.difference)}`}</li>)}</ul>
     </details> : null}
   </div>
 }

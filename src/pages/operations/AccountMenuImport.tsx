@@ -9,7 +9,6 @@ import { IMPORT_PAGE_SIZE, useAccountMenuImport } from '../../features/operation
 import './MenuManager.css'
 
 const optionText = (options: readonly { value: string; text: string }[], value: unknown) => options.find((o) => o.value === String(value ?? ''))?.text || '-'
-const won = (value?: number) => (value ?? 0) > 0 ? `${Math.round(value ?? 0).toLocaleString('ko-KR')}원` : '미산정'
 
 /**
  * 본사 메뉴 가져오기(2026-10-16 사용자 요청으로 거래처 메뉴 관리에서 분리): 본사 메뉴 마스터를 넓은 표로 보고
@@ -80,7 +79,6 @@ function AccountMenuImport() {
                           <th>메뉴구분</th>
                           <th>식단 유형</th>
                           <th className="is-num">칼로리</th>
-                          <th className="is-num">본사 1인 원가</th>
                           <th>레시피 식재료</th>
                           <th>상태</th>
                         </tr>
@@ -106,7 +104,6 @@ function AccountMenuImport() {
                               <td>{optionText(menuGubunOptions, item.menu_gubun)}</td>
                               <td>{optionText(mealPlanTypeOptions, item.meal_plan_type)}</td>
                               <td className="is-num">{item.calories_per_serving ? `${Number(item.calories_per_serving).toLocaleString('ko-KR')}kcal` : '-'}</td>
-                              <td className="is-num">{won(item.menu_cost_per_person)}</td>
                               <td><span className="rd-mi__ingredients" title={item.recipe_ingredient_list?.join(', ')}>{item.recipe_ingredient_list?.length ? item.recipe_ingredient_list.join(', ') : '-'}</span></td>
                               <td>{registered ? <span className="rd-chip is-ok">등록됨</span> : checked ? <span className="rd-chip is-info">선택</span> : <span className="rd-chip is-done">미등록</span>}</td>
                             </tr>

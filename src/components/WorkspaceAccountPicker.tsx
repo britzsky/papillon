@@ -44,7 +44,7 @@ export default function WorkspaceAccountPicker() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return q ? options.filter(o => `${o.text} ${o.value}`.toLowerCase().includes(q)) : options
+    return q ? options.filter(o => `${o.text} ${o.value} ${o.type ?? ''}`.toLowerCase().includes(q)) : options
   }, [options, query])
 
   if (!headquarters) {
@@ -53,6 +53,8 @@ export default function WorkspaceAccountPicker() {
   }
 
   const name = current ? options.find(o => o.value === current)?.text || (loading ? '로딩 중…' : current) : '전체 거래처'
+  // 거래처 유형(요양원·도소매·산업체·학교 …)을 이름 옆에 작게(2026-12-09 사용자 요청)
+  const currentType = current ? options.find(o => o.value === current)?.type : undefined
   const choose = (accountId: string) => {
     setOpen(false); setQuery('')
     if (accountId === current) return
@@ -63,10 +65,10 @@ export default function WorkspaceAccountPicker() {
     <div className="rd workspace-account" ref={box}>
       <span className="rd-muted">거래처</span>
       <button type="button" className="workspace-account__trigger" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(v => !v)}>
-        <SupplierTint flags={suppliers.get(current)} /><strong title={supplierLabel(suppliers.get(current)) || undefined}>{name}</strong><span aria-hidden="true">▾</span>
+        <SupplierTint flags={suppliers.get(current)} /><strong title={supplierLabel(suppliers.get(current)) || undefined}>{name}</strong>{currentType ? <small className="workspace-account__type">{currentType}</small> : null}<span aria-hidden="true">▾</span>
       </button>
       {open ? <div className="workspace-account__pop" role="listbox" aria-label="관리 거래처 선택">
-        <input autoFocus className="rd-input" placeholder="거래처 이름 검색" value={query} onChange={e => setQuery(e.target.value)}
+        <input autoFocus className="rd-input" placeholder="거래처 이름·유형 검색" value={query} onChange={e => setQuery(e.target.value)}
           onKeyDown={e => { if (e.key === 'Escape') setOpen(false); if (e.key === 'Enter' && filtered[0]) choose(filtered[0].value) }} />
         <p className="workspace-account__legend" aria-hidden="true"><i className="is-welstory" />웰스토리 <i className="is-ourhome" />아워홈 <span>매핑된 사업장</span></p>
         <div className="workspace-account__list">
@@ -76,7 +78,7 @@ export default function WorkspaceAccountPicker() {
             const label = supplierLabel(flags)
             return <button type="button" role="option" key={o.value} aria-selected={o.value === current} className={o.value === current ? 'is-selected' : ''}
               aria-label={label ? `${o.text || o.value} (${label} 매핑)` : undefined} onClick={() => choose(o.value)}>
-              <SupplierTint flags={flags} /><span>{o.text || o.value}</span>
+              <SupplierTint flags={flags} /><span>{o.text || o.value}</span>{o.type ? <small className="workspace-account__type">{o.type}</small> : null}
             </button>
           })}
           {!filtered.length ? <p className="rd-muted">{loading ? '거래처 목록을 불러오는 중…' : '검색 결과가 없습니다.'}</p> : null}

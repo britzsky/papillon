@@ -879,7 +879,8 @@ function TableMealsManager({ shell = 'pc' }: { shell?: 'pc' | 'tablet' }) {
                         <tr key={`${detail.menu_id}-${detail.ingredient_id}`}>
                           <td title={status.label}>
                             <span className="table-meals-detail-table__name">{status.emoji} {detail.product_name || detail.ingredient_name || '-'}</span>
-                            <small>{detail.cost_unit_cost == null ? '단가 미확인' : `${Number(detail.cost_unit_cost).toLocaleString('ko-KR')}원/${detail.cost_base_unit || unit}`}</small>
+                            {/* 현장은 공급가 원가를 모른다(2026-12-09) — 단가는 본사만 */}
+                            {hq ? <small>{detail.cost_unit_cost == null ? '단가 미확인' : `${Number(detail.cost_unit_cost).toLocaleString('ko-KR')}원/${detail.cost_base_unit || unit}`}</small> : null}
                           </td>
                           <td className="is-num">{formatQty(Number(detail.required_qty), unit)}</td>
                           <td className="is-num">

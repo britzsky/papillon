@@ -6,6 +6,8 @@ export type MealCategory = '한식' | '중식' | '일식' | '양식' | '분식' 
 export type AccountOption = {
   value: string
   text: string
+  /** 거래처 유형 이름(요양원·도소매·프랜차이즈·산업체·학교·본사) — /Account/AccountList가 글자로 준다 */
+  type?: string
 }
 
 export type AccountMealSlot = {
@@ -592,6 +594,7 @@ function normalizeAccountOption(record: RawRecord): AccountOption {
   return {
     value: asText(record.account_id ?? record.accountId),
     text: asText(record.account_name ?? record.accountName),
+    type: asText(record.account_type ?? record.accountType) || undefined,
   }
 }
 

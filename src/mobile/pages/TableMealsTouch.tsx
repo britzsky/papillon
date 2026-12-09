@@ -146,7 +146,9 @@ function WeekView({ table, accountId, tables, onSelectTable, days, slotRows, too
       {summary ? <>
         <dl className="mm-budget__nums">
           <div><dt>식단가 총액</dt><dd>{won(summary.budget_total)}</dd></div>
-          <div><dt>{summary.balance < 0 ? '초과 금액' : '남은 금액'}</dt><dd className={summary.balance < 0 ? 'is-over' : 'is-ok'}>{won(Math.abs(summary.balance))}</dd></div>
+          {summary.site_view || summary.balance == null
+            ? <div><dt>이번 주</dt><dd className={summary.over_budget ? 'is-over' : 'is-ok'}>{summary.over_budget ? '식단가 초과' : '식단가 이내'}</dd></div>
+            : <div><dt>{summary.balance < 0 ? '초과 금액' : '남은 금액'}</dt><dd className={summary.balance < 0 ? 'is-over' : 'is-ok'}>{won(Math.abs(summary.balance))}</dd></div>}
         </dl>
         <p className="mm-budget__msg">{summary.message}</p>
       </> : <p className="mm-budget__msg">{budget?.error || '식단가를 계산하고 있어요.'}</p>}

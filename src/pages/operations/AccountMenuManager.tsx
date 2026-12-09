@@ -16,9 +16,8 @@ import MenuLikeConfirmModal from './MenuLikeConfirmModal'
 import { isIngredientFieldDirty, isMenuFieldDirty, matchesMenuFilters, mealCategoryOptions, menuGubunOptions, mealPlanTypeOptions, menuTypeOptions, qtyUnitOptions } from './menuManagerShared'
 import './MenuManager.css'
 import MenuAliasList from '../../components/MenuAliasList'
-import { accountIngredientCost, useAccountMenuManager } from '../../features/operations/useAccountMenuManager'
+import { useAccountMenuManager } from '../../features/operations/useAccountMenuManager'
 
-const won = (value: number) => `${Math.round(value).toLocaleString('ko-KR')}원`
 
 /**
  * 거래처 메뉴 관리(PC): 거래처에 등록된 메뉴만 다룬다 — 거래처 메뉴의 분류·식단 유형·칼로리, 거래처 레시피 식자재·사용상품·1인 원가, 빼기.
@@ -26,7 +25,7 @@ const won = (value: number) => `${Math.round(value).toLocaleString('ko-KR')}원`
  * 로직은 터치 화면과 같은 useAccountMenuManager.
  */
 function AccountMenuManager() {
-  const { selectedMealCategory, setSelectedMealCategory, keywordFilter, setKeywordFilter, selectedMenuType, setSelectedMenuType, selectedMenuGubun, setSelectedMenuGubun, selectedAccountId, accountError, ingredientOptions, ingredientError, setSelectedMenuId, originalDetailsByMenuId, detailError, isDetailLoading, accountMenuError, isAccountMenuLoading, alert, setAlert, isSaving, setLikeTargetMenuId, isSavingLike, recipeMenuState, setRecipeMenuState, recipeViewRequest, setRecipeViewRequest, recipeViewMode, setRecipeViewMode, recipeRegisterRequest, setRecipeRegisterRequest, assignedMenuIds, originalAssignedMenuIds, originalAssignedMenusById, assignedMenus, removedAssignedMenus, selectedAccountName, ingredientCategoryOptions, activeMenu, likeTargetMenu, activeDetailItems, activeMenuCost, handleRemoveAssignedMenu, handleAssignedMenuChange, handleRestoreRemovedMenu, handleLikeMenu, handleAddIngredient, handleIngredientCategoryChange, handleIngredientSelect, handleIngredientQtyChange, handleIngredientUnitChange, isRefreshingProducts, refreshLinkedProducts, handleSave, buildRecipeRequest } = useAccountMenuManager()
+  const { selectedMealCategory, setSelectedMealCategory, keywordFilter, setKeywordFilter, selectedMenuType, setSelectedMenuType, selectedMenuGubun, setSelectedMenuGubun, selectedAccountId, accountError, ingredientOptions, ingredientError, setSelectedMenuId, originalDetailsByMenuId, detailError, isDetailLoading, accountMenuError, isAccountMenuLoading, alert, setAlert, isSaving, setLikeTargetMenuId, isSavingLike, recipeMenuState, setRecipeMenuState, recipeViewRequest, setRecipeViewRequest, recipeViewMode, setRecipeViewMode, recipeRegisterRequest, setRecipeRegisterRequest, assignedMenuIds, originalAssignedMenuIds, originalAssignedMenusById, assignedMenus, removedAssignedMenus, selectedAccountName, ingredientCategoryOptions, activeMenu, likeTargetMenu, activeDetailItems, handleRemoveAssignedMenu, handleAssignedMenuChange, handleRestoreRemovedMenu, handleLikeMenu, handleAddIngredient, handleIngredientCategoryChange, handleIngredientSelect, handleIngredientQtyChange, handleIngredientUnitChange, isRefreshingProducts, refreshLinkedProducts, handleSave, buildRecipeRequest } = useAccountMenuManager()
   // 거르기는 거래처 메뉴에만 적용(본사 메뉴 목록은 이 화면에 없다)
   const visibleMenus = useMemo(() => assignedMenus.filter((item) => matchesMenuFilters(item, {
     mealCategory: selectedMealCategory, keyword: keywordFilter, menuType: selectedMenuType, menuGubun: selectedMenuGubun,
@@ -34,9 +33,10 @@ function AccountMenuManager() {
   // 상세는 거래처 메뉴일 때만(훅은 거래처 메뉴가 없으면 본사 메뉴를 고를 수 있다)
   const detailMenu = activeMenu && assignedMenuIds.includes(activeMenu.menu_id) ? activeMenu : null
   const addedCount = assignedMenuIds.filter((id) => !originalAssignedMenuIds.includes(id)).length
+  // 현장 전용 화면: 원가 금액은 보이지 않는다(2026-12-09 — 현장은 공급가를 모름, 식단가 초과 판단은 서버가 공급가로). 산정 여부만.
   const costSummary = useMemo(() => {
-    const costs = assignedMenus.map((item) => item.menu_cost_per_person ?? 0).filter((value) => value > 0)
-    return { done: costs.length, missing: assignedMenus.length - costs.length, avg: costs.length ? costs.reduce((a, b) => a + b, 0) / costs.length : 0 }
+    const done = assignedMenus.filter((item) => item.menu_cost_complete !== false).length
+    return { done, missing: assignedMenus.length - done }
   }, [assignedMenus])
   const accountQuery = selectedAccountId ? `?${new URLSearchParams({ account_id: selectedAccountId })}` : ''
   const importLink = `/operations/account-menu/import${accountQuery}`
@@ -63,7 +63,7 @@ function AccountMenuManager() {
 
             <div className="rd-page__tiles">
               <div className="rd-card rd-page__tile"><span>등록된 메뉴</span><strong>{assignedMenus.length.toLocaleString('ko-KR')}</strong><small>{addedCount > 0 ? `저장 전 추가 ${addedCount}개` : selectedAccountName || '거래처를 고르세요'}</small></div>
-              <div className="rd-card rd-page__tile is-ok"><span>원가 산정 완료</span><strong>{costSummary.done.toLocaleString('ko-KR')}</strong><small>평균 1인 {costSummary.avg > 0 ? won(costSummary.avg) : '-'}</small></div>
+              <div className="rd-card rd-page__tile is-ok"><span>원가 산정 완료</span><strong>{costSummary.done.toLocaleString('ko-KR')}</strong><small>식단가 판단에 쓰임</small></div>
               <div className={`rd-card rd-page__tile${costSummary.missing > 0 ? ' is-warn' : ''}`}><span>원가 미산정</span><strong>{costSummary.missing.toLocaleString('ko-KR')}</strong><small>사용상품·단가·사용량 확인</small></div>
               <div className={`rd-card rd-page__tile${removedAssignedMenus.length > 0 ? ' is-urgent' : ''}`}><span>저장하면 빠질 메뉴</span><strong>{removedAssignedMenus.length.toLocaleString('ko-KR')}</strong><small>{removedAssignedMenus.length > 0 ? '아래에서 되돌릴 수 있습니다' : '없음'}</small></div>
             </div>
@@ -120,17 +120,14 @@ function AccountMenuManager() {
                           <th>메뉴구분</th>
                           <th>식단 유형</th>
                           <th>칼로리(kcal)</th>
-                          <th className="is-num">1인 원가</th>
+                          <th>원가</th>
                           <th aria-label="관리" />
                         </tr>
                       </thead>
                       <tbody>
                         {visibleMenus.map((item) => {
                           const isActive = item.menu_id === detailMenu?.menu_id
-                          const accountCost = isActive ? activeMenuCost.total : item.menu_cost_per_person ?? 0
-                          const isCostComplete = isActive
-                            ? !isDetailLoading && activeDetailItems.length > 0 && activeMenuCost.missingCount === 0
-                            : item.menu_cost_complete !== false && accountCost > 0
+                          const isCostComplete = item.menu_cost_complete !== false
                           const isNew = !originalAssignedMenuIds.includes(item.menu_id)
                           return (
                             <tr key={item.menu_id} className={isActive ? 'is-active' : ''} onClick={() => setSelectedMenuId(item.menu_id)}>
@@ -174,8 +171,8 @@ function AccountMenuManager() {
                                   onClick={(event) => event.stopPropagation()}
                                   onChange={(event) => handleAssignedMenuChange(item.menu_id, 'calories_per_serving', Number(event.target.value))} />
                               </td>
-                              <td className="is-num">
-                                {isCostComplete ? <strong>{won(accountCost)}</strong> : <span className="rd-chip is-warn" title={item.menu_cost_reason || '식자재 상세의 단가·사용량을 확인해주세요.'}>미산정</span>}
+                              <td>
+                                {isCostComplete ? <span className="rd-chip is-ok">산정됨</span> : <span className="rd-chip is-warn" title={item.menu_cost_reason || '식자재 상세의 단가·사용량을 확인해주세요.'}>미산정</span>}
                               </td>
                               <td>
                                 <button type="button" className="rd-btn is-ghost" onClick={(event) => { event.stopPropagation(); handleRemoveAssignedMenu(item.menu_id) }}>빼기</button>
@@ -199,15 +196,10 @@ function AccountMenuManager() {
                 <div className="rd-page__list-head">
                   <div>
                     <h2 className="rd-h2">{detailMenu ? detailMenu.menu_name || detailMenu.menu_id : '레시피 식자재'}</h2>
-                    <p className="rd-muted">{detailMenu ? '거래처 레시피(1인 기준) · 거래처 식자재·사용상품 기준 원가' : '왼쪽에서 메뉴를 고르세요.'}</p>
+                    <p className="rd-muted">{detailMenu ? '거래처 레시피(1인 기준)' : '왼쪽에서 메뉴를 고르세요.'}</p>
                   </div>
                   {detailMenu ? (
                     <div className="rd-page__tools">
-                      <span className={`rd-am__cost${activeMenuCost.missingCount > 0 ? ' is-incomplete' : ''}`}>
-                        <small>예상 1인 원가</small>
-                        <strong>{won(activeMenuCost.total)}</strong>
-                        <small>{activeMenuCost.missingCount > 0 ? `미산정 ${activeMenuCost.missingCount}개` : '산정 완료'}</small>
-                      </span>
                       <button type="button" className="rd-btn" onClick={() => void refreshLinkedProducts()} disabled={isDetailLoading || isRefreshingProducts}>사용상품 새로고침</button>
                       <button type="button" className="rd-btn" onClick={handleAddIngredient}>+ 식자재</button>
                     </div>
@@ -225,17 +217,14 @@ function AccountMenuManager() {
                           <tr>
                             <th>카테고리</th>
                             <th>식자재</th>
-                            <th>원가 단가</th>
+                            <th>단가</th>
                             <th>1인 사용량</th>
-                            <th className="is-num">1인 원가</th>
                           </tr>
                         </thead>
                         <tbody>
                           {activeDetailItems.map((item) => {
                             const filteredIngredientOptions = ingredientOptions.filter((option) => item.category_name === '' || option.category_name === item.category_name)
-                            const ingredientCost = accountIngredientCost(item)
-                            // 재고·원가는 식재료 단위(2026-10-22): 상품 대신 원가 기준 단가를 보여준다
-                            const unitCostText = item.cost_unit_cost == null ? '' : `${Number(item.cost_unit_cost).toLocaleString('ko-KR')}원/${item.cost_base_unit || item.base_unit || ''}`
+                            // 단가 금액은 현장에 오지 않는다(서버가 뺌): 단가가 있는지와 근거만
                             const costSourceText = item.cost_source ? planningCostSourceLabels[item.cost_source] || item.cost_source : ''
                             return (
                               <tr key={item.row_id}>
@@ -254,8 +243,8 @@ function AccountMenuManager() {
                                   </div>
                                 </td>
                                 <td className="rd-am__product">
-                                  {unitCostText ? <strong>{unitCostText}</strong> : <span className="rd-chip is-warn">단가 미확인</span>}
-                                  <small className="rd-muted">{costSourceText || item.cost_reason || ''}</small>
+                                  {item.cost_source ? <span className="rd-chip is-ok">단가 있음</span> : <span className="rd-chip is-warn">단가 미확인</span>}
+                                  <small className="rd-muted">{item.cost_source ? `${costSourceText}${item.cost_source_date ? ` · ${item.cost_source_date}` : ''}` : item.cost_reason || ''}</small>
                                 </td>
                                 <td>
                                   <div className="menu-manager-qty-editor">
@@ -268,10 +257,6 @@ function AccountMenuManager() {
                                       {qtyUnitOptions.map((option) => <option key={option} value={option}>{option}</option>)}
                                     </select>
                                   </div>
-                                </td>
-                                <td className="is-num">
-                                  {ingredientCost == null ? <span className="rd-text-warn">{item.cost_reason || '단가·단위·사용량 확인 필요'}</span> : <strong>{won(ingredientCost)}</strong>}
-                                  {item.cost_source ? <small className="rd-muted rd-am__source">{`${planningCostSourceLabels[item.cost_source] ?? item.cost_source}${item.cost_source_date ? ` · ${item.cost_source_date}` : ''}`}</small> : null}
                                 </td>
                               </tr>
                             )

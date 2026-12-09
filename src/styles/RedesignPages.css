@@ -309,6 +309,11 @@ body.workspace-ui > :is(#root, :not(#root)) .rd.rd-page .rd-page__actions .rd-in
 .rd .workspace-account__list button.is-selected { --rd-btn-bg: var(--rd-green-soft); --rd-btn-fg: var(--rd-green-dark); }
 .rd .workspace-account__list small { color: var(--rd-muted); font-weight: 500; }
 .rd .workspace-account__list p { margin: 6px 10px; }
+/* 거래처 유형(요양원·도소매·산업체·학교 …, 2026-12-09) */
+.rd .workspace-account__type { display: inline-block; padding: 0 6px; border-radius: 999px; background: #EEF2F7; color: #475569; font-size: 11px; font-weight: 600; line-height: 18px; white-space: nowrap; }
+.rd .workspace-account__list button { position: relative; padding-right: 64px; }
+.rd .workspace-account__list button .workspace-account__type { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); }
+.rd .workspace-account__trigger .workspace-account__type { margin-left: 6px; }
 /* 공급사 사업장 매핑 색(2026-10-26): 버튼 뒤쪽 층. 글자는 그 위 */
 .rd .workspace-account__trigger, .rd .workspace-account__list button { position: relative; isolation: isolate; overflow: hidden; }
 .rd .workspace-account__tint { position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; }

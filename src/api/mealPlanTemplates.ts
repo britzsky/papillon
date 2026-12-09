@@ -152,19 +152,26 @@ export async function getHqMenuCosts(accountId: string): Promise<HqMenuCost[]> {
   }))
 }
 
-/** 주간 식단가 정산(끼니별 초과 허용, 주 합계 경고, 특식 초과는 별도). 금액은 1인 기준 */
+/**
+ * 주간 식단가 정산(끼니별 초과 허용, 주 합계 경고, 특식 초과는 별도). 금액은 1인 기준.
+ * 현장 계정(site_view, 2026-12-09): 초과 판단은 서버가 공급가로 하고, 현장은 공급가를 모르므로 원가·차액·남은 금액 없이 식단가와 초과/이내만 온다.
+ */
 export type BudgetSummary = {
   meals: Array<{ meal_service_id: number; meal_date: string; weekday?: string; meal_slot_name: string; special_yn: 'Y' | 'N'; special_note?: string | null;
-    meal_budget_per_person: number; menu_cost_per_person?: number; seasoning_cost_per_person?: number; meal_cost_per_person: number; difference: number; over_budget: boolean; unpriced_ingredient_count: number }>
-  days: Array<{ meal_date: string; weekday?: string; budget: number; cost: number }>
+    meal_budget_per_person: number; menu_cost_per_person?: number; seasoning_cost_per_person?: number; meal_cost_per_person?: number; difference?: number; over_budget: boolean; unpriced_ingredient_count: number }>
+  days: Array<{ meal_date: string; weekday?: string; budget: number; cost?: number }>
   budget_total: number
-  cost_total: number
+  cost_total?: number
   /** 원가 총액에 들어간 양념 합계(본식 끼니당 150/300원) */
   seasoning_total?: number
-  special_over_total: number
-  balance: number
+  special_over_total?: number
+  balance?: number
   over_budget: boolean
+  /** 현장 보기: 식단가를 넘은 끼니 수(특식 제외) */
+  over_meal_count?: number
   unpriced_ingredient_count: number
+  /** 현장 보기(금액 없음) */
+  site_view?: boolean
   message: string
 }
 export async function getBudgetSummary(accountId: string, tableId: string): Promise<BudgetSummary> {
