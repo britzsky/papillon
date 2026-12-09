@@ -18,5 +18,5 @@ export default function HqSalePrice({ supply, sale, qty = 1 }: Props) {
   if (!isHeadquarters() || sale == null) return null
   const value = Number(sale)
   if (!Number.isFinite(value) || value === Number(supply)) return null
-  return <small className="hq-sale-price" title="본사 참고용 — 이 거래처 현장 계정에 보이는 이익율 포함 금액">현장가 {Math.round(value * qty).toLocaleString('ko-KR')}원</small>
+  return <span className="hq-sale-price" title="본사 참고용 — 이 거래처 현장 계정에 보이는 이익율 포함 금액">현장가 {Math.round(value * qty).toLocaleString('ko-KR')}원</span>
 }
