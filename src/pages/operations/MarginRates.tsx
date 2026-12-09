@@ -216,8 +216,8 @@ export default function MarginRates() {
       </section>
 
       <section className="rd-card rd-page__box">
-        <h2 className="rd-h2">도소매 대분류별</h2>
-        <p className="rd-muted rd-fs-sm">도소매 거래처 전체에 적용되는 공급사 상품 대분류별 이익율입니다. 웰스토리와 아워홈은 분류 체계가 달라 따로 정합니다.</p>
+        <h2 className="rd-h2">대분류별</h2>
+        <p className="rd-muted rd-fs-sm">공급사 상품 대분류별 기본 이익율(도소매 거래처에 적용). 거래처 하나만 다르게 하려면 위 '거래처별 이익율'에서 거래처를 골라 넣습니다. 웰스토리와 아워홈은 분류 체계가 달라 따로 정합니다.</p>
         {categoryTable('ACCOUNT_TYPE', String(WHOLESALE))}
       </section>
 
