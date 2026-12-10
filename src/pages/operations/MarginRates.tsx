@@ -5,7 +5,8 @@ import { getMarginHistory, getMarginOverview, marginKey, saveMarginRates, type M
 import { workspaceAccountId } from '../../features/workspace/workspaceAccount'
 import './MarginRates.css'
 
-const WHOLESALE = 2
+/** 유형 기본값을 두는 유형: 요양원 1·산업체 4·학교 5(2026-12-10 사용자 결정). 도소매·프랜차이즈는 거래처마다 정한다 */
+const DEFAULT_TYPES = [1, 4, 5]
 const won = (value: number) => `${Math.round(value).toLocaleString('ko-KR')}원`
 const pct = (value: number | null | undefined) => (value == null ? '' : `${Number(value).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}%`)
 const supplierClass = (code?: string | null) => (code === 'WELSTORY' ? 'is-welstory' : code === 'OURHOME' ? 'is-ourhome' : '')
@@ -77,29 +78,25 @@ export default function MarginRates() {
   const invalid = dirtyKeys.some(key => !validRate(drafts[key]))
 
   /**
-   * 서버 MarginRateService.Rates.rate와 같은 순서로 이익율을 찾는다(대분류마다 다를 수 있음).
-   * 2026-12-10 사용자 결정: 대분류에서 따로 정한 값은 거래처 '전체'보다 먼저 —
-   * 거래처 대분류 → 유형 대분류 → 거래처 공급사 전체 → 거래처 전체 → 유형 공급사 전체 → 유형 기본값 → 0%. skipKey는 건너뛴다('비우면' 계산용).
+   * 서버 MarginRateService.Rates.rate와 같은 순서(2026-12-10 사용자 결정): 거래처 대분류 → (예전에 넣은) 거래처 공급사 전체 → 이 거래처 전체
+   * → 유형 기본값(요양원·산업체·학교만) → 0%. '이 거래처 전체'를 넣으면 따로 넣지 않은 대분류는 모두 그 값. skipKey는 건너뛴다('비우면' 계산용).
    */
   const resolveRate = (scope: MarginScope, owner: string, supplierId: number, category: string, skipKey = ''): { rate: number; from: string; own: boolean } => {
-    const type = scope === 'ACCOUNT' ? data?.accounts.find(item => item.account_id === owner)?.account_type : null
-    const typeOwner = scope === 'ACCOUNT_TYPE' ? owner : type != null ? String(type) : null
-    const accountOwner = scope === 'ACCOUNT' ? owner : null
-    const order: Array<[MarginScope, string | null, number, string, string]> = []
-    if (supplierId && category) order.push(['ACCOUNT', accountOwner, supplierId, category, '대분류'], ['ACCOUNT_TYPE', typeOwner, supplierId, category, '대분류'])
-    if (supplierId) order.push(['ACCOUNT', accountOwner, supplierId, '', '공급사 전체'])
-    order.push(['ACCOUNT', accountOwner, 0, '', '전체'])
-    if (supplierId) order.push(['ACCOUNT_TYPE', typeOwner, supplierId, '', '공급사 전체'])
-    order.push(['ACCOUNT_TYPE', typeOwner, 0, '', '전체'])
+    const order: Array<[MarginScope, string, number, string, string]> = []
+    if (scope === 'ACCOUNT') {
+      if (supplierId && category) order.push(['ACCOUNT', owner, supplierId, category, '대분류'])
+      if (supplierId) order.push(['ACCOUNT', owner, supplierId, '', '이 거래처 공급사 전체'])
+      order.push(['ACCOUNT', owner, 0, '', '이 거래처 전체'])
+      const type = data?.accounts.find(item => item.account_id === owner)?.account_type
+      if (type != null && DEFAULT_TYPES.includes(type)) order.push(['ACCOUNT_TYPE', String(type), 0, '', `${typeName(type)} 기본값`])
+    } else if (DEFAULT_TYPES.includes(Number(owner))) order.push(['ACCOUNT_TYPE', owner, 0, '', `${typeName(Number(owner))} 기본값`])
     for (const [levelScope, levelOwner, sup, cat, label] of order) {
-      if (levelOwner == null) continue
       const key = marginKey(levelScope, levelOwner, sup, cat)
       if (key === skipKey) continue
       const text = valueOf(key).trim()
       if (text === '' || !validRate(text)) continue
       const own = key === marginKey(scope, owner, supplierId, category)
-      const from = own ? '직접 입력' : levelScope === 'ACCOUNT' ? `이 거래처 ${label}` : `${typeName(Number(levelOwner))} ${label === '전체' ? '기본값' : label}`
-      return { rate: Number(text), from, own }
+      return { rate: Number(text), from: own ? '따로 입력' : label, own }
     }
     return { rate: 0, from: '설정 없음(공급가)', own: false }
   }
@@ -147,37 +144,44 @@ export default function MarginRates() {
     return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([rate, count]) => `${pct(rate)} ${count}개`).join(' · ')
   }
 
-  const categoryTable = (scope: MarginScope, owner: string) => suppliers.length === 0
+  /** 거래처 하나의 대분류별 표. 빈 칸은 '이 거래처 전체'를 따르고, 몇 개만 따로 넣는다 */
+  const categoryTable = (owner: string) => suppliers.length === 0
     ? <p className="rd-muted rd-fs-sm">공급사 상품 대분류가 아직 없습니다. 아워홈은 다음 상품 동기화 때, 웰스토리는 반영 SQL 실행 때 채워집니다.</p>
-    : suppliers.map(supplier => <div key={supplier.supplier_id} className="margin-rates__supplier">
-      <div className="margin-rates__supplier-head">
-        <span className={`margin-rates__chip ${supplierClass(supplier.supplier_code)}`}>{supplier.supplier_name}</span>
-        <span className="rd-fs-sm">공급사 전체</span>
-        {rateInput(marginKey(scope, owner, supplier.supplier_id, ''), `${supplier.supplier_name} 전체 이익율`, `${fallbackFor(scope, owner, supplier.supplier_id).rate}`)}
-        <span className="rd-muted rd-fs-sm">적용: {rateSummary(scope, owner, supplier)}</span>
+    : suppliers.map(supplier => {
+      const supplierKey = marginKey('ACCOUNT', owner, supplier.supplier_id, '')
+      return <div key={supplier.supplier_id} className="margin-rates__supplier">
+        <div className="margin-rates__supplier-head">
+          <span className={`margin-rates__chip ${supplierClass(supplier.supplier_code)}`}>{supplier.supplier_name}</span>
+          <span className="rd-muted rd-fs-sm">적용: {rateSummary('ACCOUNT', owner, supplier)}</span>
+          {/* 예전에 넣은 '공급사 전체' 값이 있을 때만 보여 준다(새로 넣는 칸은 아님, 비우면 해제) */}
+          {savedValue(supplierKey) !== '' || supplierKey in drafts ? <>
+            <span className="rd-fs-sm">공급사 전체(예전 설정)</span>
+            {rateInput(supplierKey, `${supplier.supplier_name} 전체 이익율`, String(fallbackFor('ACCOUNT', owner, supplier.supplier_id).rate))}
+          </> : null}
+        </div>
+        <table className="rd-table margin-rates__table">
+          <thead><tr><th>대분류</th><th className="is-num">상품 수</th><th>따로 넣기</th><th>지금 적용</th></tr></thead>
+          <tbody>{supplier.categories.map(category => {
+            const key = marginKey('ACCOUNT', owner, supplier.supplier_id, category.category_code)
+            const fallback = fallbackFor('ACCOUNT', owner, supplier.supplier_id, category.category_code)
+            const applied = resolveRate('ACCOUNT', owner, supplier.supplier_id, category.category_code)
+            return <tr key={key}>
+              <td>{category.category_name || category.category_code}{category.category_name && category.category_name !== category.category_code ? <span className="rd-muted rd-fs-sm"> ({category.category_code})</span> : null}</td>
+              <td className="is-num">{category.product_count.toLocaleString('ko-KR')}</td>
+              <td>{rateInput(key, `${supplier.supplier_name} ${category.category_name ?? category.category_code} 이익율`, String(fallback.rate))}</td>
+              <td className="rd-fs-sm"><strong>{pct(applied.rate)}</strong> <span className="rd-muted">· {applied.from}{applied.own ? ` (비우면 ${pct(fallback.rate)} · ${fallback.from})` : ''}</span></td>
+            </tr>
+          })}</tbody>
+        </table>
       </div>
-      <table className="rd-table margin-rates__table">
-        <thead><tr><th>대분류</th><th className="is-num">상품 수</th><th>이익율</th><th>지금 적용</th></tr></thead>
-        <tbody>{supplier.categories.map(category => {
-          const key = marginKey(scope, owner, supplier.supplier_id, category.category_code)
-          const fallback = fallbackFor(scope, owner, supplier.supplier_id, category.category_code)
-          const applied = resolveRate(scope, owner, supplier.supplier_id, category.category_code)
-          return <tr key={key}>
-            <td>{category.category_name || category.category_code}{category.category_name && category.category_name !== category.category_code ? <span className="rd-muted rd-fs-sm"> ({category.category_code})</span> : null}</td>
-            <td className="is-num">{category.product_count.toLocaleString('ko-KR')}</td>
-            <td>{rateInput(key, `${supplier.supplier_name} ${category.category_name ?? category.category_code} 이익율`, String(fallback.rate))}</td>
-            <td className="rd-fs-sm"><strong>{pct(applied.rate)}</strong> <span className="rd-muted">· {applied.from}{applied.own ? ` (비우면 ${pct(fallback.rate)} · ${fallback.from})` : ''}</span></td>
-          </tr>
-        })}</tbody>
-      </table>
-    </div>)
+    })
 
   const accountOverrides = (data?.current ?? []).filter(row => row.scope_type === 'ACCOUNT')
 
   return <div className="margin-rates-page"><TopMenuLayout title="고객사 이익율">
     <div className="rd rd-page rd-margin-rates">
       <header className="rd-page__head"><div><h1 className="rd-sr-only">고객사 이익율</h1></div></header>
-      <p className="rd-muted rd-fs-sm margin-rates__lead">현장 화면 금액 = 공급가 × (1 + 이익율), 1원 반올림. 공급사 발주·매입 관리는 공급가 그대로입니다. 발주서를 만들 때 이익율이 고정되어, 바꿔도 이미 만든 발주서는 그대로입니다. 비워 두면 다음 순서를 따릅니다: 거래처 대분류 → 도소매 대분류 → 거래처 공급사 전체 → 거래처 전체 → 유형 공급사 전체 → 유형 기본값 → 공급가. 대분류에서 따로 정한 값은 거래처 '전체'보다 먼저 적용됩니다.</p>
+      <p className="rd-muted rd-fs-sm margin-rates__lead">현장 화면 금액 = 공급가 × (1 + 이익율), 1원 반올림. 공급사 발주·매입 관리는 공급가 그대로입니다. 발주서를 만들 때 이익율이 고정되어, 바꿔도 이미 만든 발주서는 그대로입니다.</p>
       {message ? <p className={`margin-rates__msg${failed ? ' is-error' : ''}`} role="status">{message}</p> : null}
       <div className="margin-rates__bar">
         <span className="rd-fs-sm">{dirtyKeys.length ? `바뀐 칸 ${dirtyKeys.length}개${invalid ? ' · 0~999.99 숫자만 입력' : ''}` : '바뀐 칸 없음'}</span>
@@ -186,66 +190,61 @@ export default function MarginRates() {
       </div>
 
       <section className="rd-card rd-page__box">
-        <h2 className="rd-h2">거래처별 이익율</h2>
-        <p className="rd-muted rd-fs-sm">여기서 거래처를 골라 그 거래처만의 이익율을 넣습니다(위 상단 거래처 선택과 무관). 비워 두면 그 거래처 유형의 기본값을 따릅니다. '이 거래처 전체'를 넣어도 대분류별에서 따로 정한 분류는 그 값이 먼저입니다(이 거래처만 다르게 하려면 아래 대분류 칸에 넣기).</p>
         <div className="margin-rates__pick">
           <input className="rd-input" aria-label="거래처 이름·유형으로 찾기" placeholder="거래처 이름·유형 찾기" value={accountFilter} onChange={event => setAccountFilter(event.target.value)} />
           <select className="rd-input" aria-label="거래처 선택" value={accountId} onChange={event => setAccountId(event.target.value)}>
-            <option value="">거래처 선택 ({accountOptions.length}곳)</option>
+            <option value="">더채움 본사 (유형 기본값)</option>
             {accountGroups.map(([type, rows]) => <optgroup key={type} label={`${typeName(type)} ${rows.length}곳`}>
               {rows.map(item => <option key={item.account_id} value={item.account_id}>[{typeName(item.account_type)}] {item.account_name}</option>)}
             </optgroup>)}
             {accountId && !account && data ? <option value={accountId}>{accountId} (이익율 대상 아님)</option> : null}
           </select>
+          <span className="rd-muted rd-fs-sm">거래처 {accountOptions.length}곳</span>
         </div>
-        {account ? <div className="margin-rates__account">
+
+        {!accountId ? <>
+          <h2 className="rd-h2">거래처 유형 기본값</h2>
+          <p className="rd-muted rd-fs-sm">그 유형의 모든 거래처에 적용됩니다(새 거래처 포함). 거래처를 골라 '이 거래처 전체'를 넣으면 그 거래처는 그 값이 먼저입니다. 도소매·프랜차이즈는 기본값 없이 거래처마다 넣습니다.</p>
+          <table className="rd-table margin-rates__table">
+            <thead><tr><th>유형</th><th>이익율</th><th>예시</th><th>설정</th></tr></thead>
+            <tbody>{(data?.account_types ?? []).filter(type => DEFAULT_TYPES.includes(type.account_type)).map(type => {
+              const key = marginKey('ACCOUNT_TYPE', String(type.account_type))
+              const value = valueOf(key)
+              const row = current.get(key)
+              return <tr key={type.account_type}>
+                <td>{type.name}</td>
+                <td>{rateInput(key, `${type.name} 기본 이익율`, '0')}</td>
+                <td>{validRate(value) && value.trim() ? example(Number(value)) : <span className="rd-muted rd-fs-sm">공급가 그대로</span>}</td>
+                <td className="rd-muted rd-fs-sm">{row ? `${row.created_at} · ${row.user_id ?? ''}` : ''}</td>
+              </tr>
+            })}</tbody>
+          </table>
+
+          <h3 className="margin-rates__sub">개별 설정이 있는 거래처 {accountOverrides.length}건</h3>
+          {accountOverrides.length ? <div className="rd-page__scroll" tabIndex={0} role="region" aria-label="거래처 개별 이익율">
+            <table className="rd-table margin-rates__table">
+              <thead><tr><th>거래처</th><th>공급사</th><th>대분류</th><th className="is-num">이익율</th><th>설정</th><th aria-label="고치기" /></tr></thead>
+              <tbody>{accountOverrides.map(row => <tr key={row.margin_rate_id}>
+                <td>{row.account_name ?? row.account_id} <span className="rd-muted rd-fs-sm">{typeName(data?.accounts.find(item => item.account_id === String(row.account_id))?.account_type)}</span></td>
+                <td>{row.supplier_id ? row.supplier_name : '전체'}</td>
+                <td>{row.category_code ? (row.category_name || row.category_code) : '전체'}</td>
+                <td className="is-num">{pct(row.margin_rate)}</td>
+                <td className="rd-muted rd-fs-sm">{row.created_at} · {row.user_id ?? ''}</td>
+                <td><button type="button" className="rd-btn" onClick={() => setAccountId(String(row.account_id))}>고치기</button></td>
+              </tr>)}</tbody>
+            </table>
+          </div> : <p className="rd-muted rd-fs-sm">없음</p>}
+        </> : account ? <div className="margin-rates__account">
           <div className="margin-rates__supplier-head">
             <strong>{account.account_name}</strong><span className={`margin-rates__type is-type-${account.account_type}`}>{typeName(account.account_type)}</span>
             <span className="rd-fs-sm">이 거래처 전체</span>
             {rateInput(marginKey('ACCOUNT', account.account_id), `${account.account_name} 전체 이익율`, String(fallbackFor('ACCOUNT', account.account_id).rate))}
             <span className="rd-muted rd-fs-sm">비우면 {pct(fallbackFor('ACCOUNT', account.account_id).rate)} · {fallbackFor('ACCOUNT', account.account_id).from}</span>
           </div>
-          {account.account_type === WHOLESALE ? categoryTable('ACCOUNT', account.account_id) : null}
-        </div> : null}
-        <h3 className="margin-rates__sub">개별 설정이 있는 거래처 {accountOverrides.length}건</h3>
-        {accountOverrides.length ? <div className="rd-page__scroll" tabIndex={0} role="region" aria-label="거래처 개별 이익율">
-          <table className="rd-table margin-rates__table">
-            <thead><tr><th>거래처</th><th>공급사</th><th>대분류</th><th className="is-num">이익율</th><th>설정</th><th aria-label="고치기" /></tr></thead>
-            <tbody>{accountOverrides.map(row => <tr key={row.margin_rate_id}>
-              <td>{row.account_name ?? row.account_id} <span className="rd-muted rd-fs-sm">{typeName(data?.accounts.find(item => item.account_id === String(row.account_id))?.account_type)}</span></td>
-              <td>{row.supplier_id ? row.supplier_name : '전체'}</td>
-              <td>{row.category_code ? (row.category_name || row.category_code) : '전체'}</td>
-              <td className="is-num">{pct(row.margin_rate)}</td>
-              <td className="rd-muted rd-fs-sm">{row.created_at} · {row.user_id ?? ''}</td>
-              <td><button type="button" className="rd-btn" onClick={() => setAccountId(String(row.account_id))}>고치기</button></td>
-            </tr>)}</tbody>
-          </table>
-        </div> : <p className="rd-muted rd-fs-sm">없음</p>}
-      </section>
-
-      <section className="rd-card rd-page__box">
-        <h2 className="rd-h2">거래처 유형 기본값</h2>
-        <p className="rd-muted rd-fs-sm">그 유형의 모든 거래처에 적용됩니다(새 거래처 포함). 거래처 개별 값이 있으면 개별 값이 먼저입니다.</p>
-        <table className="rd-table margin-rates__table">
-          <thead><tr><th>유형</th><th>이익율</th><th>예시</th><th>설정</th></tr></thead>
-          <tbody>{(data?.account_types ?? []).map(type => {
-            const key = marginKey('ACCOUNT_TYPE', String(type.account_type))
-            const value = valueOf(key)
-            const row = current.get(key)
-            return <tr key={type.account_type}>
-              <td>{type.name}{type.account_type === WHOLESALE ? <span className="rd-muted rd-fs-sm"> (대분류별은 아래)</span> : null}</td>
-              <td>{rateInput(key, `${type.name} 기본 이익율`, '0')}</td>
-              <td>{validRate(value) && value.trim() ? example(Number(value)) : <span className="rd-muted rd-fs-sm">공급가 그대로</span>}</td>
-              <td className="rd-muted rd-fs-sm">{row ? `${row.created_at} · ${row.user_id ?? ''}` : ''}</td>
-            </tr>
-          })}</tbody>
-        </table>
-      </section>
-
-      <section className="rd-card rd-page__box">
-        <h2 className="rd-h2">대분류별</h2>
-        <p className="rd-muted rd-fs-sm">공급사 상품 대분류별 기본 이익율(도소매 거래처에 적용). 거래처 하나만 다르게 하려면 위 '거래처별 이익율'에서 거래처를 골라 넣습니다. 웰스토리와 아워홈은 분류 체계가 달라 따로 정합니다.</p>
-        {categoryTable('ACCOUNT_TYPE', String(WHOLESALE))}
+          <h3 className="margin-rates__sub">대분류별</h3>
+          <p className="rd-muted rd-fs-sm">빈 칸은 '이 거래처 전체'를 따릅니다. 몇 개 분류만 다르게 하려면 그 칸에만 넣으세요. 대분류가 아직 없는 상품도 '이 거래처 전체'가 적용됩니다. 웰스토리와 아워홈은 분류 체계가 달라 따로 보입니다.</p>
+          {categoryTable(account.account_id)}
+        </div> : <p className="rd-muted rd-fs-sm">이 거래처는 이익율 대상 목록에 없습니다.</p>}
       </section>
 
       <section className="rd-card rd-page__main">
