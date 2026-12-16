@@ -60,6 +60,16 @@ export const majorMenus: MajorMenu[] = [
     items: [{ label: '위생 점검 관리', to: '/sanitation/vendor', exact: true }],
   },
   {
+    // 콘텐츠 게시판(2026-12-16): 본사가 올린 메뉴 개발 영상·레시피 PDF. 보기는 본사·현장, 관리는 본사만(roleScreens)
+    key: 'contents',
+    label: '콘텐츠',
+    basePaths: ['/contents'],
+    items: [
+      { label: '콘텐츠 보기', to: '/contents', exact: true },
+      { label: '콘텐츠 관리', to: '/contents/manage', exact: true },
+    ],
+  },
+  {
     // 더채움몰(2026-11-02): 본사·현장 누구나 상품을 보고 주문. 내 주문(결제 안내·배송조회·취소)은 주문한 사람 본인 것만
     key: 'mall',
     label: '더채움몰',

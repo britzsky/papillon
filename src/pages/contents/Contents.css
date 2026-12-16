@@ -1,0 +1,80 @@
+/* 콘텐츠 게시판(2026-12-16): 콘텐츠 보기(본사·현장)·콘텐츠 관리(본사). 틀은 Redesign .rd-page */
+.contents-page { min-height: 100vh; }
+.rd-contents { display: flex; flex-direction: column; gap: 12px; }
+.rd-contents .contents__msg { margin: 0; padding: 10px 14px; border: 1px solid #b7dcc4; border-radius: 12px; background: #eef8f1; color: #14532d; }
+.rd-contents .contents__msg.is-error { border-color: var(--rd-red-line); background: var(--rd-red-soft); color: var(--rd-red-ink); }
+.rd-contents .contents__list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.rd-contents .contents__list-head .rd-input { flex: 0 1 220px; min-height: 36px; }
+
+/* 보기: 왼쪽 목록 + 오른쪽 재생 */
+.rd-contents .contents__layout { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap: 12px; align-items: start; }
+.rd-contents .contents__list { max-height: calc(100vh - 180px); overflow: auto; }
+/* 2026-12-16 사용자 요청: 목록 제목(메뉴 개발 영상 N개)·검색 칸·빈 목록 안내는 가운데 */
+.rd-contents .contents__list .contents__list-head { flex-direction: column; justify-content: center; text-align: center; }
+.rd-contents .contents__list .contents__list-head .rd-input { flex: 0 0 auto; width: 100%; max-width: 260px; }
+.rd-contents .contents__list > p.rd-muted { margin: 16px 0; text-align: center; }
+/* 인스타그램 느낌(2026-12-16 사용자 요청): 목록은 썸네일 + 제목, 내용은 게시물 카드(작성자 줄·영상·아이콘 줄·글·시간) */
+.rd-contents { --ig-gradient: linear-gradient(45deg, #f09433, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888); --ig-ink: var(--rd-ink); --ig-muted: var(--rd-muted); --ig-line: var(--rd-line); --ig-hover: rgba(127, 127, 127, .08); --ig-active: rgba(127, 127, 127, .16); }
+.rd-contents .contents__items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.rd-contents .contents__item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border: 0; border-radius: 12px; background: transparent; text-align: left; cursor: pointer; color: var(--ig-ink); }
+.rd-contents .contents__item:hover { background: var(--ig-hover); }
+.rd-contents .contents__item.is-active { background: var(--ig-active); }
+.rd-contents .contents__thumb { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 50%; padding: 2px; background: var(--ig-gradient); color: #fff; }
+.rd-contents .contents__thumb svg { box-sizing: content-box; width: 20px; height: 20px; padding: 13px; border: 2px solid var(--rd-card); border-radius: 50%; background: #262626; }
+.rd-contents .contents__item.is-active .contents__thumb svg { background: #dc2743; }
+.rd-contents .contents__item-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rd-contents .contents__item-text strong { font-weight: 600; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.rd-contents .contents__item-meta { font-size: 12px; color: var(--ig-muted); }
+.rd-contents .contents__badge { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: #fdecef; color: #c13584; font-style: normal; font-weight: 600; }
+.rd-contents .contents__empty { margin: 0; padding: 28px 24px; color: var(--ig-muted); }
+
+.rd-contents .contents__detail { padding: 0; overflow: hidden; }
+.rd-contents .ig-post { max-width: 760px; margin: 0 auto; color: var(--ig-ink); }
+.rd-contents .ig-post__head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--ig-line); }
+.rd-contents .ig-post__avatar { display: inline-flex; width: 38px; height: 38px; padding: 2px; border-radius: 50%; background: var(--ig-gradient); }
+.rd-contents .ig-post__avatar img { width: 100%; height: 100%; border: 2px solid var(--rd-card); border-radius: 50%; background: #fff; object-fit: contain; }
+.rd-contents .ig-post__who { display: flex; flex-direction: column; line-height: 1.25; }
+.rd-contents .ig-post__who strong { font-size: 14px; font-weight: 600; }
+.rd-contents .ig-post__who span { font-size: 12px; color: var(--ig-muted); }
+.rd-contents .contents__player { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; }
+.rd-contents .contents__player video { width: 100%; height: 100%; display: block; background: #000; }
+.rd-contents .contents__player-empty { display: flex; align-items: center; justify-content: center; height: 100%; padding: 16px; color: #e5e7eb; text-align: center; }
+.rd-contents .ig-post__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px 4px; }
+.rd-contents .ig-post__recipe { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px 6px 10px; border: 0; border-radius: 999px; background: var(--ig-gradient); color: #fff; font-weight: 600; cursor: pointer; }
+.rd-contents .ig-post__recipe:hover:not(:disabled) { filter: brightness(1.05); }
+.rd-contents .ig-post__recipe:disabled { background: var(--ig-active); color: var(--ig-muted); cursor: default; }
+.rd-contents .ig-post__file { font-size: 12px; color: var(--ig-muted); }
+.rd-contents .ig-post .contents__msg { margin: 8px 16px 0; }
+.rd-contents .ig-post__caption { padding: 8px 16px 0; }
+.rd-contents .ig-post__caption h2 { margin: 0; font-size: 15px; font-weight: 400; line-height: 1.45; }
+.rd-contents .ig-post__caption h2 strong { margin-right: 4px; font-weight: 600; }
+.rd-contents .ig-post__caption p { margin: 6px 0 0; white-space: pre-wrap; line-height: 1.6; font-size: 14px; }
+.rd-contents .ig-post__time { margin: 0; padding: 8px 16px 16px; font-size: 12px; color: var(--ig-muted); }
+
+/* 관리: 등록 양식 + 목록 표 */
+.rd-contents .contents__form { display: flex; flex-direction: column; gap: 12px; }
+/* 2026-12-16 사용자 요청: '등록된 콘텐츠 N개' 머리 줄도 '새 콘텐츠 등록'(rd-page__box 16px 18px)처럼 안쪽으로 */
+.rd-contents .rd-page__main > .contents__list-head { margin-bottom: 0; padding: 16px 18px 12px; }
+.rd-contents .contents__field { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: start; gap: 10px; }
+.rd-contents .contents__field > span:first-child { padding-top: 8px; font-weight: 600; }
+.rd-contents .contents__field .rd-input { width: 100%; min-height: 38px; }
+.rd-contents .contents__field textarea.rd-input { min-height: 110px; resize: vertical; }
+.rd-contents .contents__file { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 4px; }
+.rd-contents .contents__check { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.rd-contents .contents__progress { position: relative; height: 28px; border-radius: 8px; background: var(--rd-green-soft); overflow: hidden; }
+.rd-contents .contents__progress-bar { position: absolute; inset: 0 auto 0 0; background: var(--rd-green); opacity: .35; transition: width .2s; }
+.rd-contents .contents__progress span { position: relative; display: block; padding: 0 10px; line-height: 28px; font-size: 13px; color: var(--rd-green-dark); }
+.rd-contents .contents__actions { display: flex; align-items: center; gap: 10px; }
+.rd-contents .contents__table td { vertical-align: middle; }
+.rd-contents .contents__table tr.is-editing td { background: var(--rd-green-soft); }
+.rd-contents .contents__row-actions { white-space: nowrap; }
+.rd-contents .contents__row-actions .rd-btn + .rd-btn { margin-left: 6px; }
+.rd-contents .rd-btn.is-danger { color: var(--rd-red-ink); border-color: var(--rd-red-line); }
+
+@media (max-width: 900px) {
+  .rd-contents .contents__layout { grid-template-columns: 1fr; }
+  .rd-contents .contents__list { max-height: none; order: 2; }
+  .rd-contents .contents__detail { order: 1; }
+  .rd-contents .contents__field { grid-template-columns: 1fr; gap: 4px; }
+  .rd-contents .contents__field > span:first-child { padding-top: 0; }
+}

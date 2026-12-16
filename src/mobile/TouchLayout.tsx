@@ -38,6 +38,10 @@ const NAV: NavGroup[] = [
     { label: '식자재 관리', to: '/inventory/ingredients', hint: '본사 식자재 목록' },
   ] },
   { key: 'sanitation', label: '위생', icon: 'sanitation', items: [{ label: '위생 점검', to: '/sanitation/vendor', hint: '' }] },
+  { key: 'contents', label: '콘텐츠', icon: 'video', items: [
+    { label: '콘텐츠 보기', to: '/contents', hint: '메뉴 개발 영상 · 레시피 다운받기' },
+    { label: '콘텐츠 관리', to: '/contents/manage', hint: '영상 · 레시피 PDF 등록' },
+  ] },
   { key: 'mall', label: '더채움몰', icon: 'store', items: [
     { label: '상품 보기', to: '/mall', hint: '산지 직송 · 더채움 상품 주문' },
     { label: '장바구니·주문', to: '/mall/cart', hint: '담은 상품 주문' },
