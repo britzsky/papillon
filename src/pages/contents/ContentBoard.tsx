@@ -6,6 +6,7 @@ import {
   type ContentItem, type ContentKind,
 } from '../../api/contents'
 import logo from '../../assets/logo/thefull.png'
+import PdfSlides from './PdfSlides'
 import './Contents.css'
 
 /** '2026-12-16 10:20:00' → 방금 전 · N분 전 · N시간 전 · N일 전 · 2026년 12월 16일 (인스타그램식) */
@@ -176,11 +177,7 @@ export default function ContentBoard() {
                       onError={() => setVideoError('이 브라우저에서 재생할 수 없는 영상입니다. mp4(H.264) 파일로 다시 올려 달라고 본사에 요청해 주세요.')} />
                   : <div className="contents__player-empty">{videoError || '영상을 불러오는 중…'}</div>}
               </div>
-              : <div className="contents__doc">
-                <span className="contents__doc-icon" aria-hidden="true"><DocIcon /></span>
-                <strong className="contents__doc-name">{selected.pdf_name}</strong>
-                <span className="contents__doc-size">PDF · {formatBytes(selected.pdf_size)}</span>
-              </div>}
+              : <PdfSlides contentId={selected.content_id} fileName={selected.pdf_name ?? '레시피 PDF'} />}
             <div className="ig-post__actions">
               <button type="button" className={`ig-post__like${selected.liked ? ' is-on' : ''}`} aria-pressed={selected.liked} disabled={liking}
                 aria-label={selected.liked ? '좋아요 취소' : '좋아요'} title={selected.liked ? '좋아요 취소' : '좋아요'} onClick={toggleLike}>
@@ -191,7 +188,7 @@ export default function ContentBoard() {
                   <DownloadIcon />{downloading ? '내려받는 중…' : '레시피 다운받기'}
                 </button>
                 : null}
-              {selected.has_pdf && selected.content_kind === 'VIDEO' ? <span className="ig-post__file">{selected.pdf_name} · {formatBytes(selected.pdf_size)}</span> : null}
+              {selected.has_pdf ? <span className="ig-post__file">{selected.pdf_name} · {formatBytes(selected.pdf_size)}</span> : null}
             </div>
             <p className="ig-post__counts">
               좋아요 {count(selected.like_count)}개 · {selected.content_kind === 'PDF' ? `다운로드 ${count(selected.download_count)}회` : `재생 ${count(selected.play_count)}회`}

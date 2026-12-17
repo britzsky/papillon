@@ -88,6 +88,17 @@ export async function downloadRecipePdf(contentId: number): Promise<void> {
   link.remove()
 }
 
+/**
+ * 레시피 PDF를 화면에서 보려고 내용을 받는다(2026-12-17). 보기 주소는 inline이라 다운로드 횟수에 들어가지 않는다.
+ * 운영은 S3 주소를 화면 스크립트가 읽으므로 버킷 CORS에 GET이 있어야 한다(없으면 이 단계에서 실패 → '다운받기'는 그대로 됨).
+ */
+export async function loadContentPdf(contentId: number): Promise<Uint8Array> {
+  const body = await readJson<{ url: string }>(await fetch(buildApiUrl(`/v2/contents/${contentId}/pdf-view-url`)), '레시피 PDF를 불러오지 못했습니다.')
+  const response = await fetch(absolute(body.url))
+  if (!response.ok) throw new Error(`레시피 PDF를 불러오지 못했습니다(${response.status}).`)
+  return new Uint8Array(await response.arrayBuffer())
+}
+
 /** 파일 하나 올리기(진행률 0~100). 끝나면 저장 경로를 돌려준다 — 등록·수정 요청에 넣는다 */
 export async function uploadContentFile(kind: FileKind, file: File, onProgress: (percent: number) => void): Promise<UploadedFile> {
   const ticket = await readJson<{ path: string; upload_url: string; content_type: string; direct: boolean }>(
