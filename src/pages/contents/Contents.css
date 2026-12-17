@@ -26,6 +26,25 @@
 .rd-contents .contents__item-text strong { font-weight: 600; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .rd-contents .contents__item-meta { font-size: 12px; color: var(--ig-muted); }
 .rd-contents .contents__badge { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: #fdecef; color: #c13584; font-style: normal; font-weight: 600; }
+/* 2026-12-17 목록 다듬기: 전역 버튼 규칙(index.css 높이 고정, RedesignOrder.css 흰 배경·테두리, Redesign.css 굵은 글씨)이
+   목록 항목·레시피 버튼을 덮어 썸네일이 칸 밖으로 나오고 테두리 상자처럼 보였다 → rd-pick__body처럼 더 구체적인 선택자로 되돌림 */
+.rd-contents .contents__list { padding: 14px 10px 10px; box-sizing: border-box; }
+body.workspace-ui > :is(#root, :not(#root)) .rd.rd button.contents__item {
+  --button-height: auto; --button-width: 0; height: auto !important; min-height: 0 !important; width: 100% !important;
+  padding: 8px 10px !important; border: 0 !important; border-radius: 12px !important; box-shadow: none !important;
+  background: transparent !important; color: var(--ig-ink) !important; justify-content: flex-start !important; text-align: left !important; white-space: normal !important;
+}
+body.workspace-ui > :is(#root, :not(#root)) .rd.rd button.contents__item:hover:not(:disabled) { background: var(--ig-hover) !important; }
+body.workspace-ui > :is(#root, :not(#root)) .rd.rd button.contents__item.is-active { background: var(--ig-active) !important; }
+body.workspace-ui > :is(#root, :not(#root)) .rd.rd button.contents__item .contents__item-meta,
+body.workspace-ui > :is(#root, :not(#root)) .rd.rd button.contents__item .contents__item-meta * { font-weight: 500 !important; color: var(--ig-muted) !important; }
+body.workspace-ui > :is(#root, :not(#root)) .rd.rd button.contents__item .contents__badge { color: #c13584 !important; font-weight: 700 !important; }
+body.workspace-ui > :is(#root, :not(#root)) .rd.rd button.ig-post__recipe {
+  --button-height: auto; --button-width: 0; height: auto !important; min-height: 0 !important;
+  padding: 7px 16px 7px 12px !important; border: 0 !important; border-radius: 999px !important;
+  background: var(--ig-gradient) !important; color: #fff !important;
+}
+body.workspace-ui > :is(#root, :not(#root)) .rd.rd button.ig-post__recipe:disabled { background: var(--ig-active) !important; color: var(--ig-muted) !important; }
 .rd-contents .contents__empty { margin: 0; padding: 28px 24px; color: var(--ig-muted); }
 
 .rd-contents .contents__detail { padding: 0; overflow: hidden; }
