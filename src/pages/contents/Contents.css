@@ -90,7 +90,53 @@ body.workspace-ui > :is(#root, :not(#root)) .rd.rd button.ig-post__recipe:disabl
 .rd-contents .contents__row-actions .rd-btn + .rd-btn { margin-left: 6px; }
 .rd-contents .rd-btn.is-danger { color: var(--rd-red-ink); border-color: var(--rd-red-line); }
 
+/* 2026-12-17: 영상·레시피 종류, 좋아요, 통계 */
+.rd-contents .contents__list .contents__filter { align-self: center; }
+.rd-contents .contents__filter button { min-height: 32px; padding: 0 12px; }
+.rd-contents .contents__thumb.is-pdf svg { background: #2E6B3A; }
+.rd-contents .contents__item.is-active .contents__thumb.is-pdf svg { background: #1F4F29; }
+.rd-contents .contents__doc { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 260px; padding: 32px 16px; background: linear-gradient(160deg, #F3F6F2, #E6F0E7); text-align: center; }
+.rd-contents .contents__doc-icon { display: inline-flex; padding: 18px; border-radius: 20px; background: #fff; color: var(--rd-green); box-shadow: 0 6px 18px rgba(30, 42, 34, .12); }
+.rd-contents .contents__doc-icon svg { width: 44px; height: 44px; }
+.rd-contents .contents__doc-name { max-width: 100%; overflow-wrap: anywhere; --rd-fs: 15px; }
+.rd-contents .contents__doc-size { font-size: 12px; color: var(--ig-muted); }
+body.workspace-ui > :is(#root, :not(#root)) .rd.rd button.ig-post__like {
+  --button-height: auto; --button-width: 0; height: auto !important; min-height: 0 !important; width: auto !important;
+  padding: 4px !important; border: 0 !important; border-radius: 50% !important; background: transparent !important; color: var(--ig-ink) !important; box-shadow: none !important;
+}
+body.workspace-ui > :is(#root, :not(#root)) .rd.rd button.ig-post__like:hover:not(:disabled) { background: var(--ig-hover) !important; }
+body.workspace-ui > :is(#root, :not(#root)) .rd.rd button.ig-post__like.is-on { color: #ed4956 !important; }
+.rd-contents .ig-post__like svg { display: block; }
+.rd-contents .ig-post__counts { margin: 0; padding: 4px 16px 0; font-size: 14px; font-weight: 600; }
+.rd-contents .contents__kind { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.rd-contents .contents__kind.is-video { background: #fdecef; color: #b01f5c; }
+.rd-contents .contents__kind.is-pdf { background: var(--rd-green-soft); color: var(--rd-green-dark); }
+.rd-contents .contents__kind-fixed { padding-top: 8px; font-weight: 600; }
+.rd-contents .contents__table .is-num { text-align: right; white-space: nowrap; }
+.rd-contents .contents__table .is-num small { color: var(--rd-muted); }
+
+.contents-stats .contents-stats__filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.contents-stats .contents-stats__date { display: inline-flex; align-items: center; gap: 6px; }
+.contents-stats .contents-stats__date .rd-input { min-height: 36px; }
+.contents-stats .contents-stats__manage { margin-left: auto; }
+.contents-stats .contents-stats__ranks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.contents-stats .contents-stats__rank ol { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.contents-stats .contents-stats__rank li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.contents-stats .contents-stats__rank-no { font-weight: 800; color: var(--rd-muted); text-align: center; }
+.contents-stats .contents-stats__rank-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.contents-stats .contents-stats__rank-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.contents-stats .contents-stats__bar { display: block; height: 8px; border-radius: 4px; background: var(--rd-line); overflow: hidden; }
+.contents-stats .contents-stats__bar > span { display: block; height: 100%; min-width: 4px; border-radius: 4px; background: var(--rd-green); }
+.contents-stats .contents-stats__rank-value { display: flex; flex-direction: column; align-items: flex-end; font-weight: 800; white-space: nowrap; }
+.contents-stats .contents-stats__rank-value small { font-weight: 500; color: var(--rd-muted); }
+.contents-stats .contents-stats__note { margin: 0; padding: 0 18px 8px; }
+.contents-stats .contents-stats__sort { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.contents-stats .contents-stats__row { cursor: pointer; }
+.contents-stats .contents-stats__row:hover td { background: var(--ig-hover); }
+
 @media (max-width: 900px) {
+  .contents-stats .contents-stats__ranks { grid-template-columns: 1fr; }
+  .contents-stats .rd-page__tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rd-contents .contents__layout { grid-template-columns: 1fr; }
   .rd-contents .contents__list { max-height: none; order: 2; }
   .rd-contents .contents__detail { order: 1; }

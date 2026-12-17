@@ -67,6 +67,7 @@ export const majorMenus: MajorMenu[] = [
     items: [
       { label: '콘텐츠 보기', to: '/contents', exact: true },
       { label: '콘텐츠 관리', to: '/contents/manage', exact: true },
+      { label: '콘텐츠 통계', to: '/contents/stats', exact: true },
     ],
   },
   {

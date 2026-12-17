@@ -34,6 +34,7 @@ import PurchaseLedger from './pages/operations/PurchaseLedger.tsx'
 import MarginRates from './pages/operations/MarginRates.tsx'
 import ContentBoard from './pages/contents/ContentBoard.tsx'
 import ContentManager from './pages/contents/ContentManager.tsx'
+import ContentStats from './pages/contents/ContentStats.tsx'
 import DistProducts from './pages/distribution/DistProducts.tsx'
 import DistPartners from './pages/distribution/DistPartners.tsx'
 import DistOrders from './pages/distribution/DistOrders.tsx'
@@ -122,6 +123,7 @@ createRoot(document.getElementById('root')!).render(
         {/* 콘텐츠 게시판(2026-12-16): 보기는 본사·현장, 관리는 본사(HQ_ONLY_PATHS) */}
         <Route path="/contents" element={<ContentBoard />} />
         <Route path="/contents/manage" element={<ContentManager />} />
+        <Route path="/contents/stats" element={<ContentStats />} />
         {/* 더채움 유통 협력사 관리(본사 전용, 2026-11-02) */}
         <Route path="/distribution/products" element={<DistProducts />} />
         <Route path="/distribution/partners" element={<DistPartners />} />

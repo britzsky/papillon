@@ -40,7 +40,8 @@ const NAV: NavGroup[] = [
   { key: 'sanitation', label: '위생', icon: 'sanitation', items: [{ label: '위생 점검', to: '/sanitation/vendor', hint: '' }] },
   { key: 'contents', label: '콘텐츠', icon: 'video', items: [
     { label: '콘텐츠 보기', to: '/contents', hint: '메뉴 개발 영상 · 레시피 다운받기' },
-    { label: '콘텐츠 관리', to: '/contents/manage', hint: '영상 · 레시피 PDF 등록' },
+    { label: '콘텐츠 관리', to: '/contents/manage', hint: '영상 · 레시피 PDF 따로 등록' },
+    { label: '콘텐츠 통계', to: '/contents/stats', hint: '재생 · 다운로드 · 좋아요 순위' },
   ] },
   { key: 'mall', label: '더채움몰', icon: 'store', items: [
     { label: '상품 보기', to: '/mall', hint: '산지 직송 · 더채움 상품 주문' },
