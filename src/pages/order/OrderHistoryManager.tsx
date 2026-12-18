@@ -107,7 +107,7 @@ export default function OrderHistoryManager({ shell = 'pc' }: { shell?: 'pc' | '
       <h1 className="rd-sr-only">주문내역관리</h1>
       <div className="rd-recv__head-actions">
         {accountId ? <Link className="rd-btn" to={`/order_manager/orders?${new URLSearchParams({ account_id: accountId })}`}>발주서·입고 관리</Link> : null}
-        <button type="button" className="rd-btn is-primary" disabled={loading || !shown.length} title="조회한 주문을 한 문서로 인쇄(웰스토리·아워홈 영역 구분)" onClick={print}>주문내역서 인쇄</button>
+        <button type="button" className="rd-btn" disabled={loading || !shown.length} title="조회한 주문을 한 문서로 인쇄(웰스토리·아워홈 영역 구분)" onClick={print}>주문내역서 인쇄</button>
       </div>
       <DeadlineAlertSlot />
     </header>
