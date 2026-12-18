@@ -179,7 +179,7 @@ export default function PurchaseOrderManager({ shell = 'pc' }: { shell?: 'pc' | 
         <div className="rd-recv__head-actions">
           {accountId ? <Link className="rd-btn" to={`/inventory/account?${new URLSearchParams({ account_id: accountId })}`}>재고·직접구매 등록</Link> : null}
           {accountId ? <button type="button" className="rd-btn" disabled={busy} title="이 날 납품되는 웰스토리·아워홈 발주서를 한 장의 검수서로 인쇄(공급사 영역 구분)" onClick={() => void printInspection()}>검수서 인쇄 ({shortDate(inspectionDay)} 납품)</button> : null}
-          {selected ? <button type="button" className="rd-btn" disabled={busy} title="선택한 공급사 발주서 인쇄" onClick={() => window.print()}>발주서 인쇄</button> : null}
+          {/* 발주서 인쇄 버튼은 숨김(2026-12-18 사용자 요청) — 검수서 인쇄·주문내역서(주문내역관리)를 쓴다. 양식(SupplierOrderPrint)은 남겨 둠 */}
         </div>
         {printError ? <p className="rd-recv__message rd-text-warn" role="alert">{printError}</p> : null}
         <DeadlineAlertSlot />

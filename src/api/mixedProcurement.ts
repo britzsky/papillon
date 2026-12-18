@@ -28,7 +28,9 @@ export async function submitMixedProcurement(input: BatchInput): Promise<BatchRe
   const signature = JSON.stringify(input)
   let entry = pending(input.account_id)
   if (entry && entry.signature !== signature && !entry.resolved) throw new Error('이전 발주 결과가 확인되지 않았습니다. 이전 요청 결과 확인 버튼으로 먼저 확인해주세요.')
-  if (!entry || entry.signature !== signature) entry = { signature, body: { ...input, request_key: newRequestKey(), user_id: localStorage.getItem('user_id') || '' }, resolved: false }
+  // 같은 요청키는 결과를 아직 확인 못 한 같은 내용의 재시도일 때만 다시 쓴다. 이미 결과를 받은 요청과 내용이 같아도(취소 후 같은 품목 재발주 등)
+  // 새 발주이므로 새 키를 만든다 — 2026-12-18: 예전엔 같은 키를 다시 써서 서버가 취소된 이전 발주를 그대로 돌려줌(아워홈 발주 실패로 보임).
+  if (!entry || entry.signature !== signature || entry.resolved) entry = { signature, body: { ...input, request_key: newRequestKey(), user_id: localStorage.getItem('user_id') || '' }, resolved: false }
   sessionStorage.setItem(storageKey(input.account_id), JSON.stringify(entry))
   return send(entry)
 }
