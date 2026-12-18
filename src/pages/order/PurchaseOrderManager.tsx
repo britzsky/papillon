@@ -259,12 +259,12 @@ export default function PurchaseOrderManager({ shell = 'pc' }: { shell?: 'pc' | 
           </div> : null}
           {shipment?.id === selectedId && shipment.error ? <p className="rd-text-warn rd-fs-sm">{shipment.error}</p> : null}
           <div className="rd-recv__table"><table>
-            <thead><tr><th className="rd-recv__arrived">들어옴</th><th>상품</th><th className="is-num">주문</th><th className="is-num">공급사 출고</th><th className="is-num">이미 입고</th><th className="is-num">받은 수량</th><th>남는 수량</th></tr></thead>
+            <thead><tr><th className="rd-recv__arrived">들어옴</th><th>상품</th><th className="rd-recv__spec">규격</th><th className="is-num">주문</th><th className="is-num">공급사 출고</th><th className="is-num">이미 입고</th><th className="is-num">받은 수량</th><th>남는 수량</th></tr></thead>
             <tbody>{rows.map((item, index) => { const line = lineOf(item.client_ord_item); const diff = line?.state === 'SHIPPED' && Number(line.shipped_qty) !== Number(item.order_qty)
               const shortage = Number(item.shortage_order_qty || 0), left = receivable ? leftoverQty(item) : 0
               const groupStart = grouped && (index === 0 || groupKey(rows[index - 1]) !== groupKey(item))
               const groupItems = groupStart ? rows.filter(r => groupKey(r) === groupKey(item)) : []
-              return <Fragment key={item.client_ord_item}>{groupStart ? <tr className="rd-recv__group"><td colSpan={7}>
+              return <Fragment key={item.client_ord_item}>{groupStart ? <tr className="rd-recv__group"><td colSpan={8}>
                 <b>{deliveryLabel(item.delivery_type)}</b> <span className="rd-muted">{groupItems.length}품목{item.delivery_type && item.delivery_type !== 'CENTER' ? ' · 센터 배송과 따로 올 수 있어요' : ''}</span>
                 {receivable ? <button type="button" className="rd-btn is-ghost" onClick={() => groupItems.forEach(r => setReceiptQuantity(r, '0'))}>이 묶음 아직 안 옴 (받은 수량 0)</button> : null}
               </td></tr> : null}
@@ -286,6 +286,7 @@ export default function PurchaseOrderManager({ shell = 'pc' }: { shell?: 'pc' | 
                     </span> : <small className="rd-muted">재고 식재료 미지정</small>}
                   {item.supplier_error_message ? <small className="rd-text-warn" role="note">사유: {item.supplier_error_message}{item.supplier_result_code ? ` (${item.supplier_result_code})` : ''}</small> : null}
                 </td>
+                <td className="rd-recv__spec">{item.product_spec || '-'}</td>
                 <td className="is-num">{item.order_qty} {item.order_unit}</td>
                 <td className={`is-num${diff || line?.state === 'DELETED' ? ' rd-text-red' : ''}`}><b>{!line ? '—' : line.state === 'SHIPPED' ? `${line.shipped_qty} ${item.order_unit}` : line.state === 'OPEN' ? '출고 전' : line.state === 'DELETED' ? '아워홈 삭제' : '조회 안 됨'}</b></td>
                 <td className="is-num">{item.received_order_qty}{Number(item.returned_order_qty || 0) > 0 ? <span className="rd-chip is-warn" title="입고 후 공급사 반품 · 그만큼 다시 입고 대기">반품 {qtyText(Number(item.returned_order_qty))}</span> : null}{shortage > 0 ? <span className="rd-recv__shortage"><span className="rd-chip is-urgent">결품 {qtyText(shortage)}</span>

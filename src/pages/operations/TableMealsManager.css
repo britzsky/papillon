@@ -1987,3 +1987,17 @@ body .table-meals-manual__more-menu button {
 }
 body.workspace-ui > :is(#root, :not(#root)) .table-meals-manual__more-menu button:hover:not(:disabled):not(#_),
 body .table-meals-manual__more-menu button:hover:not(:disabled) { background: #f1f5f2 !important; }
+
+/* 좌우 폭 줄이기(2026-12-18 사용자 요청): 구분 칸 48px·날짜 칸 최소 118px·메뉴 추가 패널 260px → 7일이 1280px 화면에 가로 스크롤 없이 */
+body .table-meals-modal--manual .table-meals-manual { gap: 10px; padding: 8px 10px; }
+@media (min-width: 1001px) { body .table-meals-modal--manual .table-meals-manual { grid-template-columns: minmax(0, 1fr) 260px; } }
+body .table-meals-modal--manual .table-meals-manual__cell { padding: 6px !important; }
+body .table-meals-modal--manual .table-meals-manual__cell li { padding: 4px 5px; font-size: 12.5px; }
+body .table-meals-modal--manual .table-meals-manual__day-head { min-height: 44px; font-size: 13px; }
+body .table-meals-modal--manual .table-meals-manual__meal-head { font-size: 13px; }
+/* 식단가 막대는 글자 밑 얇은 줄로(칸이 좁아도 한 줄) */
+.table-meals-manual__cell-head .table-meals-budget--cell { position: relative; gap: 0; padding: 2px 6px 4px; }
+.table-meals-manual__cell-head .table-meals-budget__bar { position: absolute; left: 6px; right: 6px; bottom: 1px; width: auto; height: 2px; }
+@media (min-width: 641px) and (max-width: 1000px) {
+  body .table-meals-modal--manual .table-meals-manual { grid-template-columns: minmax(0, 1fr) 230px; }
+}

@@ -143,3 +143,6 @@
   body.workspace-ui > #supplier-order-print.inspection-print .po-doc__items td { height:8mm !important; }
   body.workspace-ui > #supplier-order-print.vendor-doc .po-doc__items thead { display:table-header-group; }
 }
+
+/* 발주서 품목표 규격 칸(2026-12-18 사용자 요청, 주문내역관리와 같은 값 product_spec) */
+.rd .rd-recv__table .rd-recv__spec { min-width: 90px; max-width: 180px; color: var(--rd-soft-ink); font-size: 13px; word-break: keep-all; }

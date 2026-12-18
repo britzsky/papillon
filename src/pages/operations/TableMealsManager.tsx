@@ -552,7 +552,7 @@ function TableMealsManager({ shell = 'pc' }: { shell?: 'pc' | 'tablet' }) {
             {manualMessage ? <p className="table-meals-manual__message" role="status">{manualMessage}</p> : null}
             <WeekBudgetBar days={manualDays} slots={configuredMealSlotRows} items={getManualMealItems} configuration={accountMealConfiguration} />
             <div className="table-meals-manual">
-              <section className="table-meals-manual__grid" aria-label="주간 식단표 편집" style={{ gridTemplateColumns: `64px repeat(${Math.max(manualDays.length, 1)}, minmax(160px, 1fr))` }}>
+              <section className="table-meals-manual__grid" aria-label="주간 식단표 편집" style={{ gridTemplateColumns: `48px repeat(${Math.max(manualDays.length, 1)}, minmax(118px, 1fr))` }}>
                 <div className="table-meals-manual__corner" style={{ gridColumn: 1, gridRow: 1 }}>
                   구분
                 </div>
@@ -598,7 +598,7 @@ function TableMealsManager({ shell = 'pc' }: { shell?: 'pc' | 'tablet' }) {
                               title={`현재 ${Math.round(budgetSummary.cost).toLocaleString('ko-KR')}원 / 목표 ${budgetSummary.budget == null ? '미설정' : `${Math.round(budgetSummary.budget).toLocaleString('ko-KR')}원`}`}>
                               {budgetSummary.budget != null && budgetSummary.budget > 0
                                 ? <i className="table-meals-budget__bar" aria-hidden="true"><b style={{ width: `${Math.min(100, Math.round(budgetSummary.cost / budgetSummary.budget * 100))}%` }} /></i> : null}
-                              {Math.round(budgetSummary.cost).toLocaleString('ko-KR')}{budgetSummary.budget == null ? '원 · 목표 미설정' : ` / ${Math.round(budgetSummary.budget).toLocaleString('ko-KR')}원`}
+                              {Math.round(budgetSummary.cost).toLocaleString('ko-KR')}{budgetSummary.budget == null ? '원 · 목표 없음' : `/${Math.round(budgetSummary.budget).toLocaleString('ko-KR')}`}
                             </span>
                             <MealCalories menus={mealItems.map(item => item.matchedMenu)} />
                           </span>
