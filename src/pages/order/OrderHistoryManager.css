@@ -50,9 +50,13 @@
   .rd.rd-ohm .rd-ohm__table tr.is-off td { color: var(--rd-muted); }
   .rd.rd-ohm .rd-ohm__table tr.is-off td:first-child b { text-decoration: line-through; }
   .rd.rd-ohm .rd-ohm__table tr.is-dirty td { background: #FFF8EC; }
-  .rd.rd-ohm .rd-ohm__qty-head { width: 150px; }
-  .rd.rd-ohm .rd-ohm__qty { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
-  .rd.rd-ohm .rd-ohm__qty input { width: 84px; height: 36px; padding: 0 8px; border: 1px solid var(--rd-line-strong); border-radius: 8px; text-align: right; font: inherit; font-weight: 800; }
+  .rd.rd-ohm .rd-ohm__qty-head { width: 170px; }
+  .rd.rd-ohm .rd-ohm__name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+  .rd.rd-ohm .rd-ohm__spec { padding: 1px 8px; border-radius: 6px; background: var(--rd-bg); color: var(--rd-soft-ink); font-size: 13px; font-weight: 700; white-space: nowrap; }
+  /* 수량 입력 + 단위(KG 등)는 한 줄 — 공용 입력 규칙(폭·블록)이 덮지 않게 같은 세기로 고정 */
+  body.workspace-ui > :is(#root, :not(#root)) .rd.rd.rd-ohm .rd-ohm__qty:not(#_) { display: inline-flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 6px; white-space: nowrap; width: auto; }
+  body.workspace-ui > :is(#root, :not(#root)) .rd.rd.rd-ohm .rd-ohm__qty input:not(#_) { flex: 0 0 84px; width: 84px !important; min-width: 0 !important; height: 36px !important; min-height: 36px !important; margin: 0; padding: 0 8px; border: 1px solid var(--rd-line-strong); border-radius: 8px; text-align: right; font: inherit; font-weight: 800; }
+  .rd.rd-ohm .rd-ohm__qty span { flex: 0 0 auto; font-weight: 700; color: var(--rd-soft-ink); }
   .rd.rd-ohm .rd-ohm__qty input:focus { outline: 2px solid var(--sup-ourhome); outline-offset: 0; }
   .rd.rd-ohm .rd-ohm__actions-head { width: 170px; }
   .rd.rd-ohm .rd-ohm__actions { white-space: nowrap; text-align: right; }

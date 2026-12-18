@@ -44,7 +44,7 @@ export default function OrderHistoryPrint({ orders, from, to, accountId }: { ord
             <table className="po-doc__items">
               <thead><tr><th>No</th><th>상품코드</th><th>상품명</th><th>수량</th><th>단위</th><th>단가</th><th>금액</th></tr></thead>
               <tbody>{live(order).map((item, index) => <tr key={item.client_ord_item}>
-                <td className="is-center">{index + 1}</td><td>{item.supplier_item_code}</td><td className="is-name">{item.product_name}</td>
+                <td className="is-center">{index + 1}</td><td>{item.supplier_item_code}</td><td className="is-name">{item.product_name}{item.product_spec ? ` (${item.product_spec})` : ''}</td>
                 <td className="is-number"><strong>{qty(item.order_qty)}</strong></td><td className="is-center">{item.order_unit}</td>
                 <td className="is-number">{money(item.unit_price_snapshot)}</td><td className="is-number">{money(item.line_amount)}</td>
               </tr>)}</tbody>

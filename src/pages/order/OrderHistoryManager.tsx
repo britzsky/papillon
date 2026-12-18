@@ -166,7 +166,7 @@ export default function OrderHistoryManager({ shell = 'pc' }: { shell?: 'pc' | '
               const changed = dirty(order, item)
               const draft = draftOf(order, item)
               return <tr key={item.client_ord_item} className={`${canceled || item.item_status === 'FAILED' ? 'is-off' : ''}${changed ? ' is-dirty' : ''}`}>
-                <td><b>{item.product_name}</b><small className="rd-muted">{item.supplier_item_code}</small></td>
+                <td><span className="rd-ohm__name"><b>{item.product_name}</b>{item.product_spec ? <span className="rd-ohm__spec">{item.product_spec}</span> : null}</span><small className="rd-muted">{item.supplier_item_code}</small></td>
                 <td className="is-num">{money(item.unit_price_snapshot)}원</td>
                 <td className="is-num">{editable
                   ? <label className="rd-ohm__qty"><input type="number" inputMode="decimal" min={0} step="any" aria-label={`${item.product_name} 수량`} value={draft} disabled={busy}
