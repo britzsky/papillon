@@ -42,9 +42,9 @@ export default function OrderHistoryPrint({ orders, from, to, accountId }: { ord
           return <section key={order.purchase_order_id} className="insp-doc__supplier">
             <h3>{withWeekday(order.requested_delivery_date)} 납품 · {order.site_name || order.supplier_name}<small>주문번호 {order.client_ord}{dropped ? ` · 취소 ${dropped}품목 제외` : ''}{order.changes.some(change => change.change_status === 'APPLIED') ? ' · 주문 변경 반영' : ''}</small></h3>
             <table className="po-doc__items">
-              <thead><tr><th>No</th><th>상품코드</th><th>상품명</th><th>수량</th><th>단위</th><th>단가</th><th>금액</th></tr></thead>
+              <thead><tr><th>No</th><th>상품코드</th><th>상품명</th><th>규격</th><th>수량</th><th>단위</th><th>단가</th><th>금액</th></tr></thead>
               <tbody>{live(order).map((item, index) => <tr key={item.client_ord_item}>
-                <td className="is-center">{index + 1}</td><td>{item.supplier_item_code}</td><td className="is-name">{item.product_name}{item.product_spec ? ` (${item.product_spec})` : ''}</td>
+                <td className="is-center">{index + 1}</td><td>{item.supplier_item_code}</td><td className="is-name">{item.product_name}</td><td>{item.product_spec || ''}</td>
                 <td className="is-number"><strong>{qty(item.order_qty)}</strong></td><td className="is-center">{item.order_unit}</td>
                 <td className="is-number">{money(item.unit_price_snapshot)}</td><td className="is-number">{money(item.line_amount)}</td>
               </tr>)}</tbody>

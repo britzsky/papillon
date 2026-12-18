@@ -159,14 +159,15 @@ export default function OrderHistoryManager({ shell = 'pc' }: { shell?: 'pc' | '
           </header>
           {!order.changeable && order.change_block_reason ? <p className="rd-ohm__lock">{order.change_block_reason}</p> : null}
           <div className="rd-ohm__table"><table>
-            <thead><tr><th>상품</th><th className="is-num">단가</th><th className="is-num rd-ohm__qty-head">수량</th><th className="is-num">금액</th><th className="is-center">상태</th><th className="rd-ohm__actions-head"><span className="rd-sr-only">변경</span></th></tr></thead>
+            <thead><tr><th>상품</th><th className="rd-ohm__spec-head">규격</th><th className="is-num">단가</th><th className="is-num rd-ohm__qty-head">수량</th><th className="is-num">금액</th><th className="is-center">상태</th><th className="rd-ohm__actions-head"><span className="rd-sr-only">변경</span></th></tr></thead>
             <tbody>{order.items.map(item => {
               const editable = order.changeable && itemChangeable(item)
               const canceled = item.item_status === 'CANCELED'
               const changed = dirty(order, item)
               const draft = draftOf(order, item)
               return <tr key={item.client_ord_item} className={`${canceled || item.item_status === 'FAILED' ? 'is-off' : ''}${changed ? ' is-dirty' : ''}`}>
-                <td><span className="rd-ohm__name"><b>{item.product_name}</b>{item.product_spec ? <span className="rd-ohm__spec">{item.product_spec}</span> : null}</span><small className="rd-muted">{item.supplier_item_code}</small></td>
+                <td><b>{item.product_name}</b><small className="rd-muted">{item.supplier_item_code}</small></td>
+                <td className="rd-ohm__spec">{item.product_spec || '-'}</td>
                 <td className="is-num">{money(item.unit_price_snapshot)}원</td>
                 <td className="is-num">{editable
                   ? <label className="rd-ohm__qty"><input type="number" inputMode="decimal" min={0} step="any" aria-label={`${item.product_name} 수량`} value={draft} disabled={busy}
