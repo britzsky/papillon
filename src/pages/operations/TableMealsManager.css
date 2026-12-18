@@ -1935,3 +1935,55 @@ body .table-meals-manual__filters .menu-suggest__item.is-active { background: va
 .menu-suggest__chip.is-food { background: #fff1e2; color: #a55d1d; }
 .menu-suggest__chip.is-type { background: #e6f3fa; color: #1b6f99; }
 body.workspace-ui > :is(#root, :not(#root)) .table-meals-manual__filters .menu-suggest input { field-sizing: fixed; width: 100% !important; max-width: none !important; }
+
+/*
+ * 식단표 편집 창 정리(2026-12-18 사용자 요청 '좀 더 보기 편하면서 깔끔하게' → 배치는 그대로, 군더더기만 줄임).
+ * 위: 원산지·도움말은 머리줄 버튼으로 접음 / 칸: 식단가 막대 + 현재·목표 + 칼로리 한 줄, 메뉴 원가는 이름 옆
+ * [특]·[삭제]는 마우스를 올린 메뉴에만(터치 기기는 늘 보임) / 아래: 부족재고 확인·템플릿 저장은 [더보기]. 버튼 글자는 가운데.
+ */
+.table-meals-manual-header__side { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 14px; }
+.table-meals-manual-header__toggles { display: inline-flex; gap: 6px; }
+body.workspace-ui > :is(#root, :not(#root)) .table-meals-modal--manual .table-meals-manual-header__toggles button:not(#_),
+body .table-meals-modal--manual .table-meals-manual-header__toggles button {
+  display: inline-flex; align-items: center; justify-content: center; text-align: center; --button-width: 0; --button-height: 30px;
+  min-width: 0 !important; height: 30px !important; min-height: 30px; padding: 0 14px; border: 1px solid #cfd8d3 !important; border-radius: 999px !important;
+  background: #fff !important; color: #334155 !important; font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; cursor: pointer;
+}
+body.workspace-ui > :is(#root, :not(#root)) .table-meals-modal--manual .table-meals-manual-header__toggles button.is-on:not(#_),
+body .table-meals-modal--manual .table-meals-manual-header__toggles button.is-on { border-color: #5E9A3A !important; background: #EEF6E9 !important; color: #3F7A22 !important; }
+.table-meals-manual__origins { max-height: 220px; overflow: auto; flex-shrink: 0; }
+.table-meals-manual__guide { padding: 8px 14px; border-bottom: 1px solid var(--table-border-mid); }
+
+/* 칸 머리 한 줄 */
+.table-meals-manual__cell-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 6px; }
+.table-meals-manual__cell-head .table-meals-budget--cell { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 2px 8px; font-size: 11px; }
+.table-meals-budget__bar { display: inline-block; flex: 0 0 34px; width: 34px; height: 5px; overflow: hidden; border-radius: 3px; background: color-mix(in srgb, currentColor 18%, transparent); }
+.table-meals-budget__bar b { display: block; height: 100%; border-radius: 3px; background: currentColor; }
+.table-meals-manual__cell-head .table-meals-calories { display: inline; margin: 0; color: #64748b; font-size: 11px; font-weight: 600; }
+.table-meals-manual__cell-head .table-meals-calories small { display: inline; margin-left: 4px; color: #c2410c; }
+/* 메뉴 원가는 이름 옆(한 줄 아낌) */
+body .table-meals-modal--manual .table-meals-manual__cell .table-meals-menu-cost { display: inline; padding: 0 0 0 6px; font-size: 11px; color: #8a9aa0; }
+
+/* [특]·[삭제]: 마우스를 쓰는 화면에서는 올린 메뉴에만 */
+@media (hover: hover) and (pointer: fine) {
+  body .table-meals-modal--manual .table-meals-manual__cell ul li { position: relative; grid-template-columns: minmax(0, 1fr); }
+  body .table-meals-modal--manual .table-meals-manual__cell li .table-meals-manual__line-actions {
+    position: absolute; top: 2px; right: 2px; z-index: 2; padding: 2px; border-radius: 6px; background: #fff; box-shadow: 0 2px 8px rgba(15, 23, 42, .16);
+    opacity: 0; pointer-events: none; transition: opacity .12s;
+  }
+  body .table-meals-modal--manual .table-meals-manual__cell li:is(:hover, :focus-within) .table-meals-manual__line-actions { opacity: 1; pointer-events: auto; }
+}
+
+/* 아래 [더보기] */
+.table-meals-manual__more { position: relative; }
+.table-meals-manual__more > summary { display: inline-flex; align-items: center; justify-content: center; text-align: center; list-style: none; cursor: pointer; user-select: none; }
+.table-meals-manual__more > summary::-webkit-details-marker { display: none; }
+.table-meals-manual__more > summary::after { content: '▴'; margin-left: 6px; font-size: 10px; }
+.table-meals-manual__more-menu { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 30; display: flex; flex-direction: column; gap: 4px; min-width: 170px; padding: 6px; border: 1px solid #d7dee2; border-radius: 10px; background: #fff; box-shadow: 0 10px 28px rgba(15, 23, 42, .16); }
+body.workspace-ui > :is(#root, :not(#root)) .table-meals-manual__more-menu button:not(#_),
+body .table-meals-manual__more-menu button {
+  display: flex; align-items: center; justify-content: center; text-align: center; width: 100%; --button-width: 100%; --button-height: 36px;
+  height: 36px !important; padding: 0 12px; border: 0 !important; border-radius: 8px !important; background: transparent !important; color: #243036 !important; font-weight: 700; white-space: nowrap;
+}
+body.workspace-ui > :is(#root, :not(#root)) .table-meals-manual__more-menu button:hover:not(:disabled):not(#_),
+body .table-meals-manual__more-menu button:hover:not(:disabled) { background: #f1f5f2 !important; }

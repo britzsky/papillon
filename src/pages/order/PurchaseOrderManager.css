@@ -40,6 +40,11 @@
 @media print {
   /* 업무 화면 공통 표 스타일(body.workspace-ui table td 등)보다 우선하도록 body.workspace-ui를 붙인다 */
   body:has(.supplier-order-print) > *:not(.supplier-order-print) { display:none!important; }
+  /* 한 장 넘는 발주서·검수서·주문내역서가 잘리지 않게(2026-12-18): 화면용 html·body·#root 높이 100% + overflow:hidden(index.css)을 인쇄 때 푼다 */
+  html:has(.supplier-order-print), body:has(.supplier-order-print) { height:auto!important; min-height:0!important; overflow:visible!important; }
+  body.workspace-ui > #supplier-order-print { position:static!important; height:auto!important; max-height:none!important; overflow:visible!important; }
+  /* 표가 다음 장으로 넘어가면 머리줄을 다시 찍는다 */
+  body.workspace-ui > #supplier-order-print .po-doc__items thead { display:table-header-group; }
   body.workspace-ui > .supplier-order-print { page:supplier-order; display:block!important; color:#000; background:white; font-size:11pt; font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif; }
   body.workspace-ui .supplier-order-print table { width:100%; border-collapse:collapse; }
   body.workspace-ui .supplier-order-print th,body.workspace-ui .supplier-order-print td { padding:5px 7px; border:1px solid #333; text-align:left; vertical-align:middle; }

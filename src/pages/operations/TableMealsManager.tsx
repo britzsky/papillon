@@ -74,6 +74,8 @@ function TableMealsManager({ shell = 'pc' }: { shell?: 'pc' | 'tablet' }) {
   const suggestMenus = useMemo(() => editorMenus.filter(menu => (menu.meal_plan_type ?? 0) === selectedMealPlanType), [editorMenus, selectedMealPlanType])
   // 본문 보기: 저장된 식단 / 새로 만드는 식단(PDF·자동). 새 결과가 생기면 그쪽으로, 저장된 식단을 고르면 그쪽으로
   const [view, setView] = useState<'saved' | 'draft'>('saved')
+  // 식단표 편집 창 위쪽 접는 판(원산지·도움말) — 2026-12-18 화면 정리: 평소엔 접어 식단 칸을 넓게
+  const [manualPanel, setManualPanel] = useState<'' | 'origins' | 'help'>('')
   const [isMealConfigOpen, setIsMealConfigOpen] = useState(false)
   /** 끼니별 식수 창(2026-12-18) */
   const [isServingsOpen, setIsServingsOpen] = useState(false)
@@ -528,19 +530,25 @@ function TableMealsManager({ shell = 'pc' }: { shell?: 'pc' | 'tablet' }) {
                   {editingTable ? '식단표 수정' : mealEditorSource === 'template' ? '템플릿으로 식단 만들기' : mealEditorSource === 'pdf' ? '불러온 식단 편집' : '식단표 편집'}
                 </h2>
               </div>
-              <span>{selectedAccountName || selectedAccountId} · {editingTable?.table_name ?? selectedAutoWeek?.label ?? '-'}</span>
+              <div className="table-meals-manual-header__side">
+                <span>{selectedAccountName || selectedAccountId} · {editingTable?.table_name ?? selectedAutoWeek?.label ?? '-'}</span>
+                <div className="table-meals-manual-header__toggles" role="group" aria-label="편집 도움">
+                  <button type="button" aria-pressed={manualPanel === 'origins'} className={manualPanel === 'origins' ? 'is-on' : ''} onClick={() => setManualPanel(current => current === 'origins' ? '' : 'origins')}>원산지 확인</button>
+                  <button type="button" aria-pressed={manualPanel === 'help'} className={manualPanel === 'help' ? 'is-on' : ''} onClick={() => setManualPanel(current => current === 'help' ? '' : 'help')}>도움말</button>
+                </div>
+              </div>
             </div>
 
-            <details className="table-meals-manual__origins">
-              <summary>원산지 확인 <span>펼쳐서 식자재별 원산지를 확인하세요</span></summary>
+            {manualPanel === 'origins' ? <div className="table-meals-manual__origins">
               <MenuOrigins accountId={selectedAccountId} menuIds={mergeManualEveningSnacks(manualDays, manualEveningSnackItems).flatMap(day => Object.values(day.meals).flatMap(items => items.flatMap(item => item.matchedMenu ? [item.matchedMenu.menu_id] : [])))} />
-            </details>
+            </div> : null}
 
-            <div className="table-meals-manual__guide">
+            {manualPanel === 'help' ? <div className="table-meals-manual__guide">
               <strong>주간 식단 편집</strong>
               <span>날짜·식사 칸 선택 → 오른쪽 본사 메뉴를 눌러 추가</span>
               <span>금액은 1인 기준 · 끼니별 식단가는 넘어도 되고 주 합계로 맞추면 됩니다 · 특식은 메뉴 옆 '특'을 눌러 표시</span>
-            </div>
+            <span>[특]·[삭제]는 메뉴에 마우스를 올리면 보여요</span>
+            </div> : null}
             {manualMessage ? <p className="table-meals-manual__message" role="status">{manualMessage}</p> : null}
             <WeekBudgetBar days={manualDays} slots={configuredMealSlotRows} items={getManualMealItems} configuration={accountMealConfiguration} />
             <div className="table-meals-manual">
@@ -584,10 +592,16 @@ function TableMealsManager({ shell = 'pc' }: { shell?: 'pc' | 'tablet' }) {
                           aria-pressed={isSelected}
                           onClick={() => setManualTarget({ dayId: day.id, rowId: mealSlot.id, mealKey: mealSlot.key })}
                         >
-                          <span className={`table-meals-budget table-meals-budget--cell${budgetSummary.isOverBudget && overByNormal ? ' is-over' : ''}${budgetSummary.hasUnpricedMenu ? ' is-unpriced' : ''}`}>
-                            현재 {Math.round(budgetSummary.cost).toLocaleString('ko-KR')}원 / 목표 {budgetSummary.budget == null ? '미설정' : `${Math.round(budgetSummary.budget).toLocaleString('ko-KR')}원`}
+                          {/* 칸 머리: 식단가 막대 + 현재/목표 + 칼로리 한 줄(2026-12-18 화면 정리) */}
+                          <span className="table-meals-manual__cell-head">
+                            <span className={`table-meals-budget table-meals-budget--cell${budgetSummary.isOverBudget && overByNormal ? ' is-over' : ''}${budgetSummary.hasUnpricedMenu ? ' is-unpriced' : ''}`}
+                              title={`현재 ${Math.round(budgetSummary.cost).toLocaleString('ko-KR')}원 / 목표 ${budgetSummary.budget == null ? '미설정' : `${Math.round(budgetSummary.budget).toLocaleString('ko-KR')}원`}`}>
+                              {budgetSummary.budget != null && budgetSummary.budget > 0
+                                ? <i className="table-meals-budget__bar" aria-hidden="true"><b style={{ width: `${Math.min(100, Math.round(budgetSummary.cost / budgetSummary.budget * 100))}%` }} /></i> : null}
+                              {Math.round(budgetSummary.cost).toLocaleString('ko-KR')}{budgetSummary.budget == null ? '원 · 목표 미설정' : ` / ${Math.round(budgetSummary.budget).toLocaleString('ko-KR')}원`}
+                            </span>
+                            <MealCalories menus={mealItems.map(item => item.matchedMenu)} />
                           </span>
-                          <MealCalories menus={mealItems.map(item => item.matchedMenu)} />
                           {mealItems.length > 0 ? (
                             <ul>
                               {mealItems.map((item, index) => (
@@ -737,8 +751,14 @@ function TableMealsManager({ shell = 'pc' }: { shell?: 'pc' | 'tablet' }) {
             </div>
 
             <div className="table-meals-modal__actions table-meals-manual__actions"><label className="table-meals-servings-field"><span>기본 식수</span><input aria-label="기본 식수" type="number" min="1" step="1" value={plannedServings} onChange={event => setPlannedServings(event.target.value)} placeholder="식수 입력" style={{ width: 100 }} /><span>명</span>{servingsButton}</label>
-              <button type="button" className="table-meals-modal__button is-secondary" disabled={isTableSaving} onClick={() => void checkCurrentDraftStock()}>부족재고 확인</button>
-              {isHeadquarters() ? <button type="button" className="table-meals-modal__button is-secondary" onClick={() => setIsSaveTemplateOpen(true)}>템플릿으로 저장</button> : null}
+              {/* 자주 안 쓰는 버튼은 [더보기]로(2026-12-18 화면 정리) */}
+              <details className="table-meals-manual__more">
+                <summary className="table-meals-modal__button is-secondary">더보기</summary>
+                <div className="table-meals-manual__more-menu" role="menu">
+                  <button type="button" role="menuitem" disabled={isTableSaving} onClick={event => { event.currentTarget.closest('details')?.removeAttribute('open'); void checkCurrentDraftStock() }}>부족재고 확인</button>
+                  {isHeadquarters() ? <button type="button" role="menuitem" onClick={event => { event.currentTarget.closest('details')?.removeAttribute('open'); setIsSaveTemplateOpen(true) }}>템플릿으로 저장</button> : null}
+                </div>
+              </details>
               <button type="button" className="table-meals-modal__button is-secondary" onClick={closeManualEditor}>
                 닫기
               </button>
