@@ -137,4 +137,8 @@
   body.workspace-ui > #supplier-order-print.inspection-print .insp-doc__note { width:42mm !important; }
   body.workspace-ui > #supplier-order-print.inspection-print .po-doc__items td { height:8mm !important; }
   body.workspace-ui > #supplier-order-print.vendor-doc .po-doc__items thead { display:table-header-group; }
+  /* 주문내역서는 글씨를 모두 검정(2026-12-18 사용자 요청). 공급사 띠는 색 바탕 대신 흰 바탕 + 검정 굵은 테두리 */
+  body.workspace-ui > #supplier-order-print.order-history-print.vendor-doc, body.workspace-ui > #supplier-order-print.order-history-print.vendor-doc * { color:#000 !important; }
+  body.workspace-ui > #supplier-order-print.order-history-print.vendor-doc .vendor-doc__vendor .vendor-doc__band { background:#fff !important; border:2px solid #000; }
+  body.workspace-ui > #supplier-order-print.order-history-print.vendor-doc .vendor-doc__vendor + .vendor-doc__vendor { border-top-color:#000; }
 }
