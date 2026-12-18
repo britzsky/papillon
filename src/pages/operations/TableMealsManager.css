@@ -1938,7 +1938,7 @@ body.workspace-ui > :is(#root, :not(#root)) .table-meals-manual__filters .menu-s
 
 /*
  * 식단표 편집 창 정리(2026-12-18 사용자 요청 '좀 더 보기 편하면서 깔끔하게' → 배치는 그대로, 군더더기만 줄임).
- * 위: 원산지·도움말은 머리줄 버튼으로 접음 / 칸: 식단가 막대 + 현재·목표 + 칼로리 한 줄, 메뉴 원가는 이름 옆
+ * 위: 원산지·도움말은 머리줄 버튼으로 접음 / 칸: 메뉴 원가는 이름 옆(식단가 표시는 원래대로 되돌림)
  * [특]·[삭제]는 마우스를 올린 메뉴에만(터치 기기는 늘 보임) / 아래: 부족재고 확인·템플릿 저장은 [더보기]. 버튼 글자는 가운데.
  */
 .table-meals-manual-header__side { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 14px; }
@@ -1954,13 +1954,6 @@ body .table-meals-modal--manual .table-meals-manual-header__toggles button.is-on
 .table-meals-manual__origins { max-height: 220px; overflow: auto; flex-shrink: 0; }
 .table-meals-manual__guide { padding: 8px 14px; border-bottom: 1px solid var(--table-border-mid); }
 
-/* 칸 머리 한 줄 */
-.table-meals-manual__cell-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 6px; }
-.table-meals-manual__cell-head .table-meals-budget--cell { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 2px 8px; font-size: 11px; }
-.table-meals-budget__bar { display: inline-block; flex: 0 0 34px; width: 34px; height: 5px; overflow: hidden; border-radius: 3px; background: color-mix(in srgb, currentColor 18%, transparent); }
-.table-meals-budget__bar b { display: block; height: 100%; border-radius: 3px; background: currentColor; }
-.table-meals-manual__cell-head .table-meals-calories { display: inline; margin: 0; color: #64748b; font-size: 11px; font-weight: 600; }
-.table-meals-manual__cell-head .table-meals-calories small { display: inline; margin-left: 4px; color: #c2410c; }
 /* 메뉴 원가는 이름 옆(한 줄 아낌) */
 body .table-meals-modal--manual .table-meals-manual__cell .table-meals-menu-cost { display: inline; padding: 0 0 0 6px; font-size: 11px; color: #8a9aa0; }
 
@@ -1988,16 +1981,12 @@ body .table-meals-manual__more-menu button {
 body.workspace-ui > :is(#root, :not(#root)) .table-meals-manual__more-menu button:hover:not(:disabled):not(#_),
 body .table-meals-manual__more-menu button:hover:not(:disabled) { background: #f1f5f2 !important; }
 
-/* 좌우 폭 줄이기(2026-12-18 사용자 요청): 구분 칸 48px·날짜 칸 최소 118px·메뉴 추가 패널 260px → 7일이 1280px 화면에 가로 스크롤 없이 */
+/* 좌우 폭 줄이기(2026-12-18 사용자 요청): 구분 칸 48px·날짜 칸 최소 118px(메뉴 추가 패널·식단가 표시는 사용자 요청으로 원래대로) */
 body .table-meals-modal--manual .table-meals-manual { gap: 10px; padding: 8px 10px; }
-@media (min-width: 1001px) { body .table-meals-modal--manual .table-meals-manual { grid-template-columns: minmax(0, 1fr) 260px; } }
 body .table-meals-modal--manual .table-meals-manual__cell { padding: 6px !important; }
 body .table-meals-modal--manual .table-meals-manual__cell li { padding: 4px 5px; font-size: 12.5px; }
 body .table-meals-modal--manual .table-meals-manual__day-head { min-height: 44px; font-size: 13px; }
 body .table-meals-modal--manual .table-meals-manual__meal-head { font-size: 13px; }
-/* 식단가 막대는 글자 밑 얇은 줄로(칸이 좁아도 한 줄) */
-.table-meals-manual__cell-head .table-meals-budget--cell { position: relative; gap: 0; padding: 2px 6px 4px; }
-.table-meals-manual__cell-head .table-meals-budget__bar { position: absolute; left: 6px; right: 6px; bottom: 1px; width: auto; height: 2px; }
-@media (min-width: 641px) and (max-width: 1000px) {
-  body .table-meals-modal--manual .table-meals-manual { grid-template-columns: minmax(0, 1fr) 230px; }
-}
+
+/* 구분 칸: '오후간식'은 오후 / 간식 두 줄 */
+body .table-meals-modal--manual .table-meals-manual__meal-head { line-height: 1.3; text-align: center; word-break: keep-all; }

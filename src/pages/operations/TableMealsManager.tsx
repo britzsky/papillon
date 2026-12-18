@@ -570,7 +570,8 @@ function TableMealsManager({ shell = 'pc' }: { shell?: 'pc' | 'tablet' }) {
                       className={`table-meals-manual__meal-head table-meals-manual__meal-head--${mealSlot.id}`}
                       style={{ gridColumn: 1, gridRow: mealRowIndex + 2 }}
                     >
-                      {mealSlot.label}
+                      {/* '오후간식' → 오후 / 간식 두 줄(2026-12-18 사용자 요청: 좁은 칸에서 깔끔하게) */}
+                      {mealSlot.label.length > 2 && mealSlot.label.endsWith('간식') ? <>{mealSlot.label.slice(0, -2)}<br />간식</> : mealSlot.label}
                     </div>
                     {manualDays.map((day, dayIndex) => {
                       const isSelected = manualTarget?.dayId === day.id && manualTarget.rowId === mealSlot.id
@@ -592,16 +593,10 @@ function TableMealsManager({ shell = 'pc' }: { shell?: 'pc' | 'tablet' }) {
                           aria-pressed={isSelected}
                           onClick={() => setManualTarget({ dayId: day.id, rowId: mealSlot.id, mealKey: mealSlot.key })}
                         >
-                          {/* 칸 머리: 식단가 막대 + 현재/목표 + 칼로리 한 줄(2026-12-18 화면 정리) */}
-                          <span className="table-meals-manual__cell-head">
-                            <span className={`table-meals-budget table-meals-budget--cell${budgetSummary.isOverBudget && overByNormal ? ' is-over' : ''}${budgetSummary.hasUnpricedMenu ? ' is-unpriced' : ''}`}
-                              title={`현재 ${Math.round(budgetSummary.cost).toLocaleString('ko-KR')}원 / 목표 ${budgetSummary.budget == null ? '미설정' : `${Math.round(budgetSummary.budget).toLocaleString('ko-KR')}원`}`}>
-                              {budgetSummary.budget != null && budgetSummary.budget > 0
-                                ? <i className="table-meals-budget__bar" aria-hidden="true"><b style={{ width: `${Math.min(100, Math.round(budgetSummary.cost / budgetSummary.budget * 100))}%` }} /></i> : null}
-                              {Math.round(budgetSummary.cost).toLocaleString('ko-KR')}{budgetSummary.budget == null ? '원 · 목표 없음' : `/${Math.round(budgetSummary.budget).toLocaleString('ko-KR')}`}
-                            </span>
-                            <MealCalories menus={mealItems.map(item => item.matchedMenu)} />
+                          <span className={`table-meals-budget table-meals-budget--cell${budgetSummary.isOverBudget && overByNormal ? ' is-over' : ''}${budgetSummary.hasUnpricedMenu ? ' is-unpriced' : ''}`}>
+                            현재 {Math.round(budgetSummary.cost).toLocaleString('ko-KR')}원 / 목표 {budgetSummary.budget == null ? '미설정' : `${Math.round(budgetSummary.budget).toLocaleString('ko-KR')}원`}
                           </span>
+                          <MealCalories menus={mealItems.map(item => item.matchedMenu)} />
                           {mealItems.length > 0 ? (
                             <ul>
                               {mealItems.map((item, index) => (
