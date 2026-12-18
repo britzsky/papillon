@@ -303,3 +303,72 @@
   /* 세로 태블릿: 식단가 말풍선이 도구 줄 오른쪽과 겹치지 않게 도구 줄을 왼쪽으로 조금 */
   .rd .tmw.tmw--tablet .tmw-sheet__tools { padding-right: 200px; }
 }
+
+/*
+ * 끼니 취소·취소 이력(2026-12-18). 버튼 색은 개편 공용 규칙이 쓰는 --rd-btn-* 변수로만 바꾸고,
+ * 높이는 index.css --button-height를 덮어 쓴다. 글자는 inline-flex로 가운데.
+ */
+@media screen {
+  .rd .tmw-arrange { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; }
+  .rd .tmw :is(.tmw-arrange__toggle, .tmw-cell-actions button) {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 0; padding: 0 14px; line-height: 1; white-space: nowrap; text-align: center; cursor: pointer;
+    --button-width: 0; --rd-btn-hover-line: var(--rd-btn-line); --rd-btn-disabled-line: var(--rd-line); }
+  .rd .tmw .tmw-arrange__toggle { --button-height: 32px; height: 32px; --rd-fs: 12px; font-weight: 800; box-shadow: 0 3px 8px rgba(227, 138, 42, .18);
+    --rd-btn-radius: 999px; --rd-btn-bg: var(--rd-card); --rd-btn-fg: var(--tmw-orange); --rd-btn-line: var(--tmw-orange); --rd-btn-hover-bg: var(--rd-orange-soft); --rd-btn-hover-fg: var(--tmw-orange); }
+  .rd .tmw .tmw-arrange__toggle.is-on { --rd-btn-bg: var(--tmw-orange); --rd-btn-fg: #fff; --rd-btn-hover-bg: #C9741C; --rd-btn-hover-fg: #fff; --rd-btn-hover-line: #C9741C; }
+  .rd .tmw-arrange__hint { --rd-fs: 12px; margin: 0; color: var(--rd-soft-ink); line-height: 1.5; }
+  .rd .tmw-arrange__hint b { color: var(--rd-red); font-weight: 800; }
+  .rd .tmw-arrange__done { color: var(--rd-green); font-weight: 700; }
+
+  /* 칸 맨 위 [취소] 버튼 · 취소할 수 없는 칸 */
+  .rd .tmw .tmw-table td.tma-cell.is-locked { opacity: .6; }
+  .rd .tmw-cell-actions { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 0 0 8px; }
+  .rd .tmw .tmw-cell-actions button { --button-height: 24px; height: 24px; padding: 0 12px; --rd-fs: 11px; font-weight: 800;
+    --rd-btn-radius: 999px; --rd-btn-bg: var(--rd-card); --rd-btn-fg: var(--rd-soft-ink); --rd-btn-line: var(--rd-line-strong); }
+  .rd .tmw .tmw-cell-actions button.is-danger { --rd-btn-hover-bg: var(--rd-red-soft); --rd-btn-hover-fg: var(--rd-red); --rd-btn-hover-line: var(--rd-red); }
+  .rd .tmw-cell-lock { display: inline-flex; align-items: center; justify-content: center; padding: 2px 9px; border-radius: 999px; background: var(--rd-bg); color: var(--rd-muted); font-size: 10.5px; font-weight: 700; }
+
+  /* 오른쪽 '취소한 끼니' 이력 카드 */
+  .rd .tmw .tmw-canceled .tmw-side-card__title { color: var(--rd-soft-ink); }
+  .rd .tmw-canceled__list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; text-align: left; }
+  .rd .tmw-canceled__item { padding: 10px 10px 10px 12px; border: 1px solid var(--rd-line); border-left: 3px solid var(--rd-red-line); border-radius: 10px; background: var(--rd-bg); }
+  .rd .tmw-canceled__head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .rd .tmw-canceled__head strong { --rd-fs: 12.5px; font-weight: 800; color: var(--rd-ink); }
+  .rd .tmw-canceled__ordered { --rd-fs: 10.5px; padding: 1px 7px; border-radius: 999px; background: var(--rd-orange-soft); color: var(--tmw-orange); font-weight: 800; white-space: nowrap; }
+  .rd .tmw-canceled__menus { --rd-fs: 11.5px; margin: 5px 0 0; color: var(--rd-ink); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .rd .tmw-canceled__reason { --rd-fs: 11px; margin: 3px 0 0; color: var(--rd-soft-ink); }
+  .rd .tmw-canceled__when { --rd-fs: 10.5px; margin: 2px 0 0; color: var(--rd-muted); }
+  .rd .tmw-canceled__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+  .rd .tmw-canceled__foot .tmw-canceled__when { margin: 0; }
+  .rd .tmw .tmw-canceled__restore { display: inline-flex; align-items: center; justify-content: center; text-align: center; --button-width: 0; --button-height: 26px; height: 26px; min-height: 26px; padding: 0 10px; border-radius: 999px; --rd-fs: 11px; font-weight: 800; --rd-btn-bg: #fff; --rd-btn-fg: var(--rd-green); --rd-btn-line: var(--rd-green); --rd-btn-hover-bg: var(--rd-green); --rd-btn-hover-fg: #fff; --rd-btn-hover-line: var(--rd-green); flex-shrink: 0; }
+}
+
+/* 끼니 취소 창(화면 맨 위에 띄우므로 .rd 밖) */
+.table-meals-modal.tma-modal { width: min(560px, 100%); max-height: 90vh; display: flex; flex-direction: column; }
+.tma-modal .table-meals-modal__body { overflow-y: auto; }
+.tma-modal .table-meals-modal__field > span { display: inline-flex; align-items: center; gap: 6px; }
+.tma-required { padding: 1px 7px; border-radius: 999px; background: #FDECEA; color: #B42318; font-style: normal; font-size: 11px; font-weight: 800; }
+.tma-modal textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; font: inherit; font-size: 13px; resize: vertical; }
+.tma-count { justify-self: end; color: #94a3b8; font-size: 11px; }
+.tma-reasons { display: flex; flex-wrap: wrap; gap: 6px; }
+.tma-reasons button { --button-height: 28px; --button-width: 0; --button-bg: #f1f5f9; --button-text: #334155;
+  display: inline-flex; align-items: center; justify-content: center; height: 28px; padding: 0 12px; border: 1px solid #e2e8f0; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1; cursor: pointer; }
+.tma-reasons button.is-on { --button-bg: #E6F0E7; --button-text: #1F4F29; border-color: #2E6B3A !important; }
+.tma-modal .tma-button { --button-width: 96px; --button-height: 38px; display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+.tma-modal .table-meals-modal__button.is-danger { --button-bg: #B42318; --button-text: #fff; border: 0; color: #fff; }
+.tma-modal .table-meals-modal__button.is-secondary { --button-bg: #fff; --button-text: #0f172a; border: 1px solid #cbd5e1 !important; }
+.tma-modal .table-meals-modal__button:disabled { opacity: .45; cursor: not-allowed; }
+.tma-menus { margin: 0; padding: 10px 12px; border-radius: 8px; background: #f8fafc; color: #334155; font-size: 12.5px; line-height: 1.5; }
+.tma-menus b { margin-right: 6px; color: #0f172a; }
+.tma-basis { display: grid; gap: 6px; padding: 12px; border: 1px solid #F2C79B; border-radius: 8px; background: #FFF4E8; font-size: 12px; color: #8A3E0B; }
+.tma-basis strong { font-size: 13px; }
+.tma-basis p { margin: 0; line-height: 1.5; }
+.tma-basis ul { display: grid; gap: 4px; margin: 2px 0 0; padding: 0; list-style: none; max-height: 160px; overflow-y: auto; }
+.tma-basis li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 8px; border-radius: 6px; background: rgba(255, 255, 255, .7); color: #334155; }
+.tma-basis li span:last-child { white-space: nowrap; color: #64748b; }
+/* 업무 화면 테마(PosTheme: 흰 버튼·주 실행 초록)에서도 취소 버튼은 빨강, 고른 사유는 초록으로 */
+body.workspace-ui .tma-modal button.is-danger { background: #B42318 !important; border-color: #B42318 !important; color: #fff !important; }
+body.workspace-ui .tma-modal button.is-danger:hover:not(:disabled) { background: #9B1C14 !important; border-color: #9B1C14 !important; }
+body.workspace-ui .tma-modal button.is-danger:disabled { background: #f3f4f6 !important; border-color: #e5e7eb !important; color: #9ca3af !important; opacity: 1; }
+body.workspace-ui .tma-reasons button { border-radius: 999px !important; }
+body.workspace-ui .tma-reasons button.is-on { background: var(--pos-accent-soft, #E6F0E7) !important; border-color: var(--pos-accent, #2E6B3A) !important; color: var(--pos-accent-strong, #1F4F29) !important; }

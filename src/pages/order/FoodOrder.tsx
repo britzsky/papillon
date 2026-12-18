@@ -1,6 +1,5 @@
 import CatalogPreparation from '../../components/CatalogPreparation'
 import { clearOrderCart, loadOrderCart, saveOrderCart } from '../../features/order/orderCart'
-import { flushSync } from 'react-dom'
 import LoadingScreen from '../../components/LoadingScreen'
 import BatchOrderResults from '../../components/BatchOrderResults'
 import ProductImage from '../../components/ProductImage'
@@ -13,8 +12,7 @@ import TopMenuLayout from '../../components/TopMenuLayout'
 import { blockedReasons, MANUAL_MAX_ORDER_QTY, shortageStockStatus, SHORTAGE_STOCK_LABELS, type ShortageOffer, type ShortageRow } from '../../api/shortageProcurement'
 import { Fragment, useEffect, useState, useMemo } from 'react'
 import { getDeadlineAlertsCached } from '../../api/deadlineAlerts'
-import { availableSelection, day, deliveryTerms, deliveryWarning, money, number, offerOptions, per100, taxLabel, unitCost, useShortageOrder } from '../../features/order/useShortageOrder'
-import { PrintIcon } from '../../components/ActionIcons'
+import { availableSelection, day, deliveryTerms, deliveryWarning, money, number, offerOptions, per100, unitCost, useShortageOrder } from '../../features/order/useShortageOrder'
 import './ShortageFoodOrder.css'
 import './FoodOrderExpand.css'
 import { confirmDialog } from '../../utils/dialog'
@@ -41,7 +39,7 @@ function cheapestOther(row: ShortageRow, current: ShortageOffer) {
 /** recommended: 추천 발주안 탭(2026-11-23 사용자 결정으로 식단표 기준과 같은 화면) — 식단표 기준 + 늘 쓰는 상품을 미리 골라 둔 상태로 연다 */
 const RECOMMENDED_OVERRIDE = { autoselect: '1', autoselect_mode: 'recommended' }
 function FoodOrder({ embedded = false, fixedSource, recommended = false }: { embedded?: boolean; fixedSource?: 'PLAN' | 'STOCK' | 'INVENTORY' | 'FAVORITE_MENU'; recommended?: boolean }) {
-  const { accountId, focusIngredient, criteria, chooseDelivery, chooseLastMealDay, guidanceNow, plans, sites, result, selected, setSelected, keyword, setKeyword, stockFilter, setStockFilter, autoRefresh, setAutoRefresh, setRevision, loading, error, setError, message, batchResult, setBatchResult, preview, setPreview, previewing, submitting, setSubmitting, completed, setCompleted, update, stockCounts, rows, selectionCount, selectedAmount, makePreview, submit, closePreview, removeSelection } = useShortageOrder(fixedSource, recommended ? RECOMMENDED_OVERRIDE : undefined)
+  const { accountId, focusIngredient, criteria, chooseDelivery, chooseLastMealDay, guidanceNow, plans, sites, result, selected, setSelected, keyword, setKeyword, stockFilter, setStockFilter, autoRefresh, setAutoRefresh, setRevision, loading, error, setError, message, batchResult, setBatchResult, setPreview, previewing, submitting, setSubmitting, completed, setCompleted, update, stockCounts, rows, selectionCount, selectedAmount, orderNow } = useShortageOrder(fixedSource, recommended ? RECOMMENDED_OVERRIDE : undefined)
   // 납품일 카드: 72시간 안 발주 마감 알림(식단 기준 부족)을 납품일별로 묶어 품목 수·가장 빠른 마감을 보여준다
   const [dueByDate, setDueByDate] = useState<Record<string, { items: number; text: string; at: string }>>({})
   useEffect(() => {
@@ -118,13 +116,12 @@ function FoodOrder({ embedded = false, fixedSource, recommended = false }: { emb
     const row = allRows.find(r => r.ingredient_id === sel.ingredient_id); const offer = row?.offers.find(o => o.supplier_offer_id === sel.supplier_offer_id)
     return row && offer ? [{ id: row.ingredient_id, name: row.ingredient_name, offer, amount: (sel.order_qty || 0) * offer.purchase_price }] : []
   })
-  const groups = picked.reduce<Record<string, { name: string; code: string; site: string; terms: string; items: typeof picked; amount: number }>>((acc, item) => {
-    const offer = item.offer
-    const key = offer.supplier_code + ':' + offer.external_site_code
-    const group = acc[key] ||= { name: offer.supplier_name, code: offer.supplier_code, site: offer.external_site_name || offer.external_site_code, terms: deliveryTerms(offer), items: [], amount: 0 }
-    group.items.push(item); group.amount += item.amount
+  /** 공급사별 담은 항목 수(발주 요약) */
+  const supplierCounts = Object.values(picked.reduce<Record<string, { code: string; name: string; count: number }>>((acc, item) => {
+    const entry = acc[item.offer.supplier_code] ||= { code: item.offer.supplier_code, name: item.offer.supplier_name, count: 0 }
+    entry.count += 1
     return acc
-  }, {})
+  }, {}))
   const deliveryDays = Array.from(new Set([day(1), day(2), day(3), day(4), day(5), day(6), day(7), criteria.delivery_date].filter(Boolean))).sort().slice(0, 8)
   const dayLabel = (value: string) => { const d = new Date(`${value}T00:00:00`); return `${d.getMonth() + 1}/${d.getDate()} ${'일월화수목금토'[d.getDay()]}` }
   const dayHint = (value: string) => value === day() ? '오늘' : value === day(1) ? '내일' : value === day(2) ? '모레' : ''
@@ -135,18 +132,10 @@ function FoodOrder({ embedded = false, fixedSource, recommended = false }: { emb
   const shift = (value: string, days: number) => { const d = new Date(`${value}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10) }
   const lastMealOptions = Array.from(new Set([...Array.from({ length: 7 }, (_, i) => shift(criteria.date_from, i)), criteria.date_to])).sort()
 
-  // 발주서 확인 창: 공급사·사업장별 발주서 묶음과 납품일·마감 경고 품목 수
-  const previewSheets = Object.values((preview?.items || []).reduce<Record<string, { key: string; code: string; name: string; site: string; terms: string; amount: number; rows: NonNullable<typeof preview>['items'] }>>((acc, row) => {
-    const key = row.offer.supplier_code + ':' + row.offer.external_site_code
-    const sheet = acc[key] ||= { key, code: row.offer.supplier_code, name: row.offer.supplier_name, site: row.offer.external_site_name || row.offer.external_site_code, terms: deliveryTerms(row.offer), amount: 0, rows: [] }
-    sheet.rows.push(row); sheet.amount += Number(row.item_amount) || 0
-    return acc
-  }, {}))
   // 장바구니(2026-11-23, 태블릿과 같은 규칙): 고른 품목을 이 기기에 임시 저장 → '장바구니 불러오기'. 발주를 마치면 비운다
   const cartSource = recommended ? 'RECOMMENDED' : fixedSource || criteria.source || 'PLAN'
   const [cartVersion, setCartVersion] = useState(0)
   const [cartNotice, setCartNotice] = useState('')
-  const [showDetail, setShowDetail] = useState(false)
   useEffect(() => { if (completed) clearOrderCart(accountId, cartSource) }, [completed, accountId, cartSource])
   // eslint-disable-next-line react-hooks/exhaustive-deps -- cartVersion: 담은 뒤 다시 읽기
   const storedCart = useMemo(() => loadOrderCart(accountId, cartSource), [accountId, cartSource, cartVersion])
@@ -168,20 +157,6 @@ function FoodOrder({ embedded = false, fixedSource, recommended = false }: { emb
     setSelected(current => ({ ...current, ...next }))
     setCartNotice(`장바구니에서 ${Object.keys(next).length}품목을 다시 담았어요.${skipped ? ` ${skipped}품목은 지금 목록에 없거나 발주할 수 없어 빠졌어요.` : ''}${cart.delivery_date && cart.delivery_date !== criteria.delivery_date ? ` 담을 때 납품일은 ${cart.delivery_date}였어요.` : ''}`)
   }
-  const reviewCard = (code: 'OURHOME' | 'WELSTORY' | '', label: string) => {
-    const list = (preview?.items || []).filter(row => !code || row.offer.supplier_code === code)
-    const total = list.reduce((sum, row) => sum + Number(row.item_amount || 0), 0)
-    return <article className={`rd-review__card${code ? ` is-${code}` : ' is-all'}`} aria-label={`${label} 발주서 미리보기`}>
-      {code ? <p className="rd-review__legend"><span className={`is-${code}`}>{label}</span></p> : null}
-      <h3>발주서 미리보기</h3>
-      {!code ? <p className="rd-review__legend"><span className="is-OURHOME">아워홈</span><span className="is-WELSTORY">삼성웰스토리</span></p> : null}
-      <ul>{list.map(row => <li key={row.ingredient_id}><span>{row.ingredient_name}<small>{row.offer.product_name} · {number(row.order_qty)}{row.offer.order_unit}</small></span><span className={`rd-review__dot is-${row.offer.supplier_code}`} aria-hidden="true" /><b>{money(row.item_amount)}원</b>{completed ? null : <button type="button" className="rd-order__remove" aria-label={`${row.ingredient_name} 빼기`} title="빼기" disabled={submitting || previewing} onClick={() => void removeSelection(row.ingredient_id)}>×</button>}</li>)}</ul>
-      {!list.length ? <p className="rd-review__empty">담은 품목이 없어요.</p> : null}
-      <div className="rd-review__total"><span>총 계</span><b>{money(total)}원</b></div>
-    </article>
-  }
-  const printPreview = () => { flushSync(() => setShowDetail(true)); window.print() }
-  const previewWarnings = preview ? preview.items.filter(row => deliveryWarning(row.offer, preview.criteria.delivery_date, guidanceNow)).length : 0
 
   const body = <div className="rd rd-order">
     {/* 2026-10-16 정리(사용자 요청): 납품일은 m버전처럼 한 줄 칸. 순서 = ① 납품일 → ② 식재료 고르기·수량 → ③ 오른쪽 발주서 확인. 조회 조건은 버튼으로 펼침 */}
@@ -211,7 +186,7 @@ function FoodOrder({ embedded = false, fixedSource, recommended = false }: { emb
 
     {showFilters ? <section id="order-filters" className="rd-card rd-order__filters" aria-label="조회 조건">
       <section className="shortage-order-filters" aria-label="부족재고 조회 기준">
-        {criteria.source === 'DRAFT' ? <span className="shortage-order-basis"><em>조회 기준</em><b>저장 전 식단의 메뉴·식수 기준</b></span> : criteria.source === 'STOCK' ? <span className="shortage-order-basis"><em>조회 기준</em><b>현재고·입고예정·안전재고 기준</b></span> : criteria.source === 'PLAN' ? <label>식단표<select value={criteria.table_id} onChange={e => update({ table_id: e.target.value })}><option value="">기간 내 모든 식단표</option>{plans.map(plan => <option key={plan.table_id} value={plan.table_id}>{plan.table_name}</option>)}</select></label> : <><label>사용량 조회일수<input type="number" min="1" max="365" value={criteria.average_days} onChange={e => update({ average_days: Number(e.target.value) })} /></label><label>확보일수<input type="number" min="1" max="30" value={criteria.coverage_days} onChange={e => update({ coverage_days: Number(e.target.value) })} /></label></>}
+        {criteria.source === 'DRAFT' ? <span className="shortage-order-basis"><em>조회 기준</em><b>저장 전 식단의 메뉴·식수 기준</b><small>필요량 확인만 돼요. 발주하려면 식단표에서 식단을 저장해 주세요(어느 끼니 때문에 발주했는지 남겨요)</small></span> : criteria.source === 'STOCK' ? <span className="shortage-order-basis"><em>조회 기준</em><b>현재고·입고예정·안전재고 기준</b></span> : criteria.source === 'PLAN' ? <label>식단표<select value={criteria.table_id} onChange={e => update({ table_id: e.target.value })}><option value="">기간 내 모든 식단표</option>{plans.map(plan => <option key={plan.table_id} value={plan.table_id}>{plan.table_name}</option>)}</select></label> : <><label>사용량 조회일수<input type="number" min="1" max="365" value={criteria.average_days} onChange={e => update({ average_days: Number(e.target.value) })} /></label><label>확보일수<input type="number" min="1" max="30" value={criteria.coverage_days} onChange={e => update({ coverage_days: Number(e.target.value) })} /></label></>}
         <label>조회 시작일<input type="date" value={criteria.date_from} onChange={e => update({ date_from: e.target.value })} /></label>
         <label>조회 종료일<input type="date" value={criteria.date_to} onChange={e => update({ date_to: e.target.value })} /></label>
         <label>납품일<input type="date" min={day()} max={criteria.source === 'PLAN' ? undefined : criteria.date_to} value={criteria.delivery_date} onChange={e => chooseDelivery(e.target.value)} /></label>
@@ -322,86 +297,32 @@ function FoodOrder({ embedded = false, fixedSource, recommended = false }: { emb
         </div>
       </section>
 
-      <aside className="rd-order__side" aria-label="발주서 미리보기">
-        {/* 2026-11-23(사용자 시안): 전체 발주서 미리보기(품목·공급사 점·금액, 총계, 발주하기) 아래에 공급사별 미리보기 카드 */}
+      <aside className="rd-order__side" aria-label="발주 요약">
+        {/* 2026-12-18 사용자 결정: 발주서 미리보기·최종 검토 없이 항목 수·총 금액만 보이고 바로 발주. 보낸 뒤 수정·취소는 주문내역관리 */}
         <div className="rd-card rd-order__summary">
-          <h2 className="rd-h2 rd-order__summary-title">발주서 미리보기</h2>
-          <p className="rd-order__legend rd-fs-xs"><span className="is-WELSTORY">웰스토리</span><span className="is-OURHOME">아워홈</span></p>
-          {picked.length ? <ul className="rd-order__picked">
-            {picked.map(item => <li key={item.id}><span>{item.name}</span><i className={`rd-order__dot is-${item.offer.supplier_code}`} title={item.offer.supplier_name} /><b>{money(item.amount)}원</b><button type="button" className="rd-order__remove" aria-label={`${item.name} 빼기`} title="빼기" disabled={loading || previewing || submitting} onClick={() => void removeSelection(item.id)}>×</button></li>)}
-          </ul> : <p className="rd-order__empty">식재료를 체크하거나 줄을 눌러 상품을 고르면 여기에 담겨요.</p>}
-          <div className="rd-order__total"><span>총 계</span><strong>{loading ? '계산 중…' : `${money(selectedAmount)}원`}</strong></div>
-          <button type="button" className="rd-btn is-primary rd-order__confirm" disabled={!selectionCount || loading || previewing} onClick={() => void makePreview()}>{previewing ? '서버 검증 중…' : selectionCount ? `발주하기 · ${selectionCount}품목` : '발주하기'}</button>
+          <h2 className="rd-h2 rd-order__summary-title">발주 요약</h2>
+          <dl className="rd-order__brief">
+            <div><dt>항목</dt><dd><strong>{selectionCount}</strong>개</dd></div>
+            <div><dt>총 금액</dt><dd>{loading ? <strong>계산 중…</strong> : <><strong>{money(selectedAmount)}</strong>원</>}</dd></div>
+          </dl>
+          {supplierCounts.length ? <p className="rd-order__legend rd-fs-xs">{supplierCounts.map(item => <span key={item.code} className={`is-${item.code}`}>{item.name} {item.count}개</span>)}</p>
+            : <p className="rd-order__empty">식재료를 체크하거나 줄을 눌러 상품을 고르면 여기에 더해져요.</p>}
+          <button type="button" className="rd-btn is-primary rd-order__confirm" disabled={!selectionCount || loading || previewing || submitting || completed} onClick={() => void orderNow()}>{previewing ? '가격·마감 확인 중…' : submitting ? '발주 중…' : selectionCount ? `바로 발주하기 · ${selectionCount}개` : '발주하기'}</button>
+          {selectionCount && !completed ? <button type="button" className="rd-btn rd-order__cart" disabled={submitting} onClick={putInCart}>장바구니에 담기</button> : null}
           {cart ? <button type="button" className="rd-btn rd-order__cart" disabled={loading || !result} onClick={restoreCart}>장바구니 불러오기 ({cart.items.length})</button> : null}
-          {cartNotice && !preview ? <p className="rd-fs-xs rd-muted" role="status">{cartNotice}</p> : null}
+          {cartNotice ? <p className="rd-fs-xs rd-muted" role="status">{cartNotice}</p> : null}
+          {message ? <p className="rd-fs-xs" role="status">{message}</p> : null}
           <div className="rd-order__side-actions">
             <button type="button" className="rd-btn is-ghost" disabled={submitting || previewing} onClick={() => { try { startNewMixedProcurement(accountId); setBatchResult(null); setCompleted(false); setSelected({}); setPreview(null); setRevision(value => value + 1); setError('') } catch (e) { setError(e instanceof Error ? e.message : '기존 발주 확인 필요') } }}>새 발주 작성</button>
             <button type="button" className="rd-btn is-ghost" disabled={submitting} onClick={() => { setSubmitting(true); void recoverMixedProcurement(accountId).then(setBatchResult).catch(e => setError(e.message)).finally(() => setSubmitting(false)) }}>이전 요청 결과 확인</button>
           </div>
-          <BatchOrderResults result={preview ? null : batchResult} accountId={accountId} />
-          {completed && !preview ? <Link className="rd-btn is-primary rd-order__confirm" to={`/order_manager/orders?${new URLSearchParams({ account_id: accountId })}`}>다음: 발주서·입고에서 확인 →</Link> : null}
+          <BatchOrderResults result={batchResult} accountId={accountId} />
+          {completed ? <Link className="rd-btn is-primary rd-order__confirm" to={`/order_manager/order-history?${new URLSearchParams({ account_id: accountId })}`}>다음: 주문내역관리에서 확인 →</Link> : null}
         </div>
-        {Object.entries(groups).map(([key, group]) => <section key={key} className={`rd-card rd-order__sheet is-${group.code}`} aria-label={`${group.name} 발주서 미리보기`}>
-          <p className="rd-order__legend rd-fs-xs"><span className={`is-${group.code}`}>{group.name}</span></p>
-          <h3 className="rd-order__summary-title">발주서 미리보기</h3>
-          <span className="rd-fs-xs rd-muted rd-order__sheet-site">{group.site} · {dayLabel(criteria.delivery_date)} 납품</span>
-          <ul className="rd-order__picked">{group.items.map(item => <li key={item.id}><span>{item.name}</span><i className={`rd-order__dot is-${group.code}`} /><b>{money(item.amount)}원</b><button type="button" className="rd-order__remove" aria-label={`${item.name} 빼기`} title="빼기" disabled={loading || previewing || submitting} onClick={() => void removeSelection(item.id)}>×</button></li>)}</ul>
-          <div className="rd-order__total"><span>총 계</span><strong>{money(group.amount)}원</strong></div>
-          <small className="rd-fs-xs rd-muted">{group.terms}</small>
-        </section>)}
         {blocked.length ? <div className="rd-order__blocked rd-fs-sm"><strong className="rd-fs-md">바로 시킬 수 없는 식재료 {blocked.length}개</strong>{blocked.slice(0, 4).map(row => <span key={row.ingredient_id}>{row.ingredient_name} · {row.issues[0] || row.offers.map(o => o.availability_reason).find(Boolean) || '발주 가능한 상품 없음'}</span>)}</div> : null}
       </aside>
     </div>
-    {preview ? createPortal(<div className="shortage-order-page shortage-order-overlay rd rd-preview-overlay"><section className="shortage-order-sheet rd-preview" role="dialog" aria-modal="true" aria-labelledby="shortage-sheet-title">
-      {/* 2026-10-15 개편(시안 ⑥): 공급사별 발주서 카드 + 상태 칩 + 합계·보내기. 인쇄 규칙은 shortage-order-sheet/actions 클래스 그대로 */}
-      {/* 2026-11-23 사용자 시안(태블릿 '최종 검토'와 같은 모양): 아워홈 · 전체 · 웰스토리 발주서 미리보기 3장 → 장바구니 · 발주하기. 상품·수량·단가 상세는 '자세히' */}
-      <header className="rd-preview__head rd-review__head">
-        <div><h2 id="shortage-sheet-title" className="rd-h1">최종 검토</h2>
-          <span className="rd-muted rd-fs-sm">{dayLabel(preview.criteria.delivery_date)} 납품 · 발주서 {previewSheets.length}장(공급사·사업장별) · {preview.items.length}품목</span></div>
-        <button type="button" className="rd-btn rd-icon-btn shortage-order-actions" aria-label="닫기" disabled={submitting} onClick={closePreview}>×</button>
-      </header>
-      <div className="rd-preview__body">
-        <div className="rd-preview__chips">
-          <span className="rd-chip is-ok">✓ 서버 검증 완료 {preview.items.length - previewWarnings}품목</span>
-          {previewWarnings ? <span className="rd-chip is-warn">! 납품일·마감 확인 {previewWarnings}품목</span> : null}
-          <span className="rd-chip is-done">과세 품목 세액은 공급사 정산 기준</span>
-        </div>
-        <div className="rd-review__cards">{reviewCard('OURHOME', '아워홈')}{reviewCard('', '전체')}{reviewCard('WELSTORY', '삼성웰스토리')}</div>
-        <details className="rd-review__detail" open={showDetail} onToggle={e => setShowDetail((e.target as HTMLDetailsElement).open)}>
-        <summary className="rd-fs-sm">자세히 보기 · 상품·수량·단가·사업장{previewWarnings ? ` · 납품일·마감 확인 ${previewWarnings}품목` : ''}</summary>
-        {previewSheets.map(sheet => <article key={sheet.key} className={`rd-preview__sheet is-${sheet.code}`}>
-          <div className="rd-preview__sheet-head"><span><span className={`rd-supplier is-${sheet.code}`}>{sheet.name}</span> <strong>{sheet.site}</strong></span><span className="rd-fs-xs rd-muted">{sheet.terms}</span></div>
-          <div className="rd-preview__row is-head rd-fs-xs"><span>식재료 → 상품</span><span className="is-num">수량</span><span className="is-num">단가</span><span className="is-num">금액</span></div>
-          {sheet.rows.map(row => { const warning = deliveryWarning(row.offer, preview.criteria.delivery_date, guidanceNow)
-            return <div key={row.ingredient_id} className={`rd-preview__row${warning ? ' is-warn' : ''}`}>
-              <div className="rd-preview__item"><ProductImage zoomable src={row.offer.thumbnail_url || row.offer.image_url || undefined} fullSrc={row.offer.image_url || undefined} name={row.offer.product_name} />
-                <div><strong>{row.ingredient_name}</strong><small className="rd-muted">{row.offer.product_name} · {row.offer.supplier_item_code}<FavoriteProductHeart accountId={accountId} supplierProductId={row.offer.supplier_product_id} productName={row.offer.product_name} favorite={row.offer.favorite_yn === 'Y'} /></small>
-                  <small className="rd-muted">부족 {number(row.shortage_qty)}{row.base_unit} → {number(row.ordered_base_qty)}{row.base_unit} 주문</small>
-                  {warning ? <small className="rd-text-warn" role="status">{warning}</small> : null}
-                  {completed ? null : <button type="button" className="rd-btn is-ghost rd-preview__remove" disabled={submitting || previewing} onClick={() => void removeSelection(row.ingredient_id)}>빼기</button>}</div></div>
-              <span className="is-num">{number(row.order_qty)} {row.offer.order_unit}</span>
-              <span className="is-num">{money(row.offer.purchase_price)}원<HqSalePrice supply={row.offer.purchase_price} sale={row.offer.with_margin_purchase_price} /></span>
-              <span className="is-num"><b>{money(row.item_amount)}원</b><HqSalePrice supply={row.item_amount} sale={row.with_margin_item_amount} />{row.supply_amount === null ? <small className="rd-muted">{taxLabel(row.tax_type)}</small> : null}</span>
-            </div> })}
-          <div className="rd-preview__subtotal"><span className="rd-muted">소계</span><b>{money(sheet.amount)}원</b></div>
-        </article>)}
-        </details>
-        {cartNotice ? <p className="rd-fs-sm" role="status">{cartNotice}</p> : null}
-        {message ? <p role="status">{message}</p> : null}
-        <BatchOrderResults result={batchResult} accountId={accountId} />
-      </div>
-      <footer className="rd-preview__foot">
-        <div><span className="rd-muted rd-fs-sm">상품금액 합계</span><strong className="shortage-order-total">{money(preview.item_amount)}원<HqSalePrice supply={preview.item_amount} sale={preview.with_margin_item_amount} /></strong></div>
-        <div className="shortage-order-actions rd-preview__actions">
-          <button type="button" className="rd-btn print-button" disabled={submitting} onClick={printPreview}><PrintIcon />미리보기 인쇄</button>
-          <button type="button" className="rd-btn" disabled={submitting} onClick={closePreview}>돌아가서 고치기</button>
-          {/* 업무 순서 ②→③: 보낸 뒤에는 같은 자리에서 발주서·입고로 */}
-          {completed ? <Link className="rd-btn is-primary rd-preview__send" to={`/order_manager/orders?${new URLSearchParams({ account_id: accountId })}`}>다음: 발주서·입고에서 확인 →</Link>
-            : <><button type="button" className="rd-btn rd-review__cart" disabled={submitting} onClick={putInCart}>장바구니</button>
-              <button type="button" className="rd-btn is-primary rd-preview__send rd-review__order" disabled={submitting || previewing} onClick={() => void submit()}>{submitting ? '검증·발주 중…' : `발주하기 · 공급사 ${previewSheets.length}곳`}</button></>}
-        </div>
-      </footer>
-    </section>{submitting ? <LoadingScreen overlay message={'공급사에 발주를 보내고 있습니다.\n창을 닫거나 새로고침하지 마세요.'} /> : null}</div>, document.body) : null}
+    {submitting ? createPortal(<LoadingScreen overlay message={'공급사에 발주를 보내고 있습니다.\n창을 닫거나 새로고침하지 마세요.'} />, document.body) : null}
   </div>
   if (embedded) return <div className="shortage-order-page procurement-refresh">{body}</div>
   return <div className="shortage-order-page procurement-refresh"><TopMenuLayout title="부족 식재료 발주">{body}</TopMenuLayout></div>

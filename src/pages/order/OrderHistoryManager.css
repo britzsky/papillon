@@ -1,0 +1,73 @@
+/*
+ * 주문내역관리(2026-12-18). 발주서·입고(PurchaseOrderWeek.css) 판 모양을 따른다: 흰 카드, 공급사 색 띠(--sup-welstory 주황 · --sup-ourhome 파랑).
+ * 버튼 색은 개편 공용 규칙(--rd-btn-* 변수), 높이·폭은 index.css 변수(--button-height/--button-width)로 맞추고 글자는 가운데.
+ */
+@media screen {
+  .rd.rd-ohm { display: flex; flex-direction: column; gap: 14px; }
+  .rd.rd-ohm button, .rd.rd-ohm .rd-btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; --button-width: 0; }
+
+  .rd.rd-ohm .rd-ohm__filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 14px 18px; }
+  .rd.rd-ohm .rd-ohm__range { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .rd.rd-ohm .rd-ohm__label { font-weight: 800; color: var(--rd-soft-ink); }
+  .rd.rd-ohm .rd-ohm__range input[type="date"] { height: 40px; padding: 0 10px; border: 1px solid var(--rd-line-strong); border-radius: 10px; background: #fff; color: var(--rd-ink); font: inherit; }
+  .rd.rd-ohm .rd-ohm__quick { display: inline-flex; gap: 6px; margin-left: 4px; }
+  .rd.rd-ohm .rd-ohm__quick button { --button-height: 36px; min-height: 36px; padding: 0 14px; border-radius: 18px; --rd-btn-bg: var(--rd-bg); --rd-btn-hover-bg: var(--rd-line); --rd-btn-fg: var(--rd-soft-ink); font-weight: 700; }
+  .rd.rd-ohm .rd-ohm__suppliers button { --button-height: 40px; }
+  .rd.rd-ohm .rd-ohm__search { margin-left: auto; min-width: 96px; --button-height: 44px; }
+
+  .rd.rd-ohm .rd-ohm__summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 22px; padding: 0 4px; }
+  .rd.rd-ohm .rd-ohm__stat { display: inline-flex; align-items: baseline; gap: 6px; color: var(--rd-soft-ink); }
+  .rd.rd-ohm .rd-ohm__stat small { font-weight: 700; }
+  .rd.rd-ohm .rd-ohm__stat b { font-size: 22px; color: var(--rd-ink); }
+  .rd.rd-ohm .rd-ohm__stat.is-total b { font-size: 26px; }
+  .rd.rd-ohm .rd-ohm__vendor-sum { padding: 4px 12px; border-radius: 14px; font-weight: 800; font-size: 14px; color: #fff; background: var(--rd-soft-ink); }
+  .rd.rd-ohm .rd-ohm__vendor-sum.is-WELSTORY { background: var(--sup-welstory); }
+  .rd.rd-ohm .rd-ohm__vendor-sum.is-OURHOME { background: var(--sup-ourhome); }
+  .rd.rd-ohm .rd-ohm__hint { margin: -6px 4px 0; }
+
+  .rd.rd-ohm .rd-ohm__vendor { --vendor: var(--rd-soft-ink); display: flex; flex-direction: column; gap: 12px; }
+  .rd.rd-ohm .rd-ohm__vendor.is-WELSTORY { --vendor: var(--sup-welstory); }
+  .rd.rd-ohm .rd-ohm__vendor.is-OURHOME { --vendor: var(--sup-ourhome); }
+  .rd.rd-ohm .rd-ohm__band { display: flex; align-items: baseline; gap: 12px; margin: 8px 0 0; padding: 10px 16px; border-left: 6px solid var(--vendor); border-radius: 10px; background: color-mix(in srgb, var(--vendor) 10%, #fff); font-size: 18px; color: var(--vendor); }
+  .rd.rd-ohm .rd-ohm__band small { font-size: 14px; font-weight: 700; color: var(--rd-soft-ink); }
+
+  .rd.rd-ohm .rd-ohm__order { padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .rd.rd-ohm .rd-ohm__order.is-locked { background: #FAFBFA; }
+  .rd.rd-ohm .rd-ohm__order-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .rd.rd-ohm .rd-ohm__order-title { display: flex; flex-direction: column; gap: 2px; }
+  .rd.rd-ohm .rd-ohm__order-side { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .rd.rd-ohm .rd-ohm__lock { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--rd-bg); color: var(--rd-soft-ink); font-size: 14px; font-weight: 700; }
+  .rd.rd-ohm .rd-ohm__lock::before { content: '🔒 '; }
+
+  .rd.rd-ohm .rd-ohm__table { overflow-x: auto; }
+  .rd.rd-ohm .rd-ohm__table table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .rd.rd-ohm .rd-ohm__table th { padding: 8px 10px; border-bottom: 1px solid var(--rd-line-strong); color: var(--rd-muted); font-size: 13px; font-weight: 800; text-align: left; white-space: nowrap; }
+  .rd.rd-ohm .rd-ohm__table td { padding: 8px 10px; border-bottom: 1px solid var(--rd-line); vertical-align: middle; }
+  .rd.rd-ohm .rd-ohm__table td:first-child { min-width: 220px; }
+  .rd.rd-ohm .rd-ohm__table td:first-child small { display: block; font-size: 12px; }
+  .rd.rd-ohm .rd-ohm__table .is-num { text-align: right; white-space: nowrap; }
+  .rd.rd-ohm .rd-ohm__table .is-center { text-align: center; }
+  .rd.rd-ohm .rd-ohm__table tr.is-off td { color: var(--rd-muted); }
+  .rd.rd-ohm .rd-ohm__table tr.is-off td:first-child b { text-decoration: line-through; }
+  .rd.rd-ohm .rd-ohm__table tr.is-dirty td { background: #FFF8EC; }
+  .rd.rd-ohm .rd-ohm__qty-head { width: 150px; }
+  .rd.rd-ohm .rd-ohm__qty { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
+  .rd.rd-ohm .rd-ohm__qty input { width: 84px; height: 36px; padding: 0 8px; border: 1px solid var(--rd-line-strong); border-radius: 8px; text-align: right; font: inherit; font-weight: 800; }
+  .rd.rd-ohm .rd-ohm__qty input:focus { outline: 2px solid var(--sup-ourhome); outline-offset: 0; }
+  .rd.rd-ohm .rd-ohm__actions-head { width: 170px; }
+  .rd.rd-ohm .rd-ohm__actions { white-space: nowrap; text-align: right; }
+  .rd.rd-ohm .rd-ohm__actions .rd-btn { --button-height: 34px; min-height: 34px; padding: 0 14px; border-radius: 17px; font-size: 14px; }
+  .rd.rd-ohm .rd-ohm__actions .rd-btn + .rd-btn { margin-left: 6px; }
+  .rd.rd-ohm .rd-ohm__danger { --rd-btn-bg: #fff; --rd-btn-hover-bg: #FDECEC; --rd-btn-fg: #C62828; border-color: #F2B8B8 !important; }
+  .rd.rd-ohm .rd-ohm__order-side .rd-btn { --button-height: 36px; min-height: 36px; padding: 0 14px; border-radius: 18px; font-size: 14px; }
+
+  .rd.rd-ohm .rd-ohm__changes summary { cursor: pointer; font-weight: 800; color: var(--rd-soft-ink); font-size: 14px; }
+  .rd.rd-ohm .rd-ohm__changes ul { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .rd.rd-ohm .rd-ohm__changes li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+  .rd.rd-ohm .rd-ohm__change-text { flex: 1; min-width: 200px; }
+  .rd.rd-ohm .rd-ohm__change-tag { display: inline-flex; align-items: center; justify-content: center; min-width: 58px; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 800; }
+  .rd.rd-ohm .rd-ohm__change-tag.is-done { background: #E6F4EA; color: #2E7D32; }
+  .rd.rd-ohm .rd-ohm__change-tag.is-urgent { background: #FDECEC; color: #C62828; }
+  .rd.rd-ohm .rd-ohm__change-tag.is-warn { background: #FFF3E0; color: #B45309; }
+  .rd.rd-ohm .rd-ohm__change-tag.is-wait { background: var(--rd-bg); color: var(--rd-soft-ink); }
+}

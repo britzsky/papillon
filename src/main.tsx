@@ -5,6 +5,7 @@ import { installWorkspaceSession } from './api/workspaceSession'
 import { installRequestLoading } from './api/requestLoading'
 import GlobalLoading from './components/GlobalLoading'
 import PurchaseOrderManager from './pages/order/PurchaseOrderManager'
+import OrderHistoryManager from './pages/order/OrderHistoryManager'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
@@ -100,6 +101,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/home/sidebar" element={<DeviceRoute pc={<HomeClassic />} touch={<HomeTouch />} />} />
         <Route path="/home/sidebar/food-order" element={<DeviceRoute pc={<OrderWorkspace initialTab="shortage" />} touch={<OrderWorkspaceTouch initialTab="shortage" />} />} />
         <Route path="/order_manager/orders" element={<DeviceRoute pc={<PurchaseOrderManager />} touch={<OrdersTouch />} />} />
+        <Route path="/order_manager/order-history" element={<DeviceRoute pc={<OrderHistoryManager />} touch={<OrderHistoryManager shell="tablet" />} />} />
         <Route path="/order_manager" element={<DeviceRoute pc={<OrderManager />} touch={<OrderWorkspaceTouch />} />} />
         <Route path="/order_manager/product-order" element={<DeviceRoute pc={<OrderWorkspace initialTab="products" />} touch={<OrderWorkspaceTouch initialTab="products" />} />} />
         <Route path="/order_manager/food_order" element={<DeviceRoute pc={<OrderWorkspace initialTab="shortage" />} touch={<OrderWorkspaceTouch initialTab="shortage" />} />} />

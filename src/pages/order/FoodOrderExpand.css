@@ -150,3 +150,12 @@ body .rd .rd-fav .rd-fav__img .image-zoom-trigger[role='button'], body .rd .rd-f
 /* 열 순서(2026-11-25): 체크 · 사진 · 상품 · 상품 가격 · 재고 식재료 · 주문 수량 */
 .rd .rd-fav .rd-order__row { grid-template-columns: 28px 124px minmax(120px, 1fr) minmax(200px, 1.3fr) minmax(110px, .7fr) minmax(124px, .55fr); }
 @media (max-width: 1100px) { .rd .rd-fav .rd-order__row { grid-template-columns: 28px 96px minmax(110px, 1fr) minmax(180px, 1.3fr) minmax(100px, .7fr) minmax(116px, .55fr); } }
+
+/* 발주 요약(2026-12-18: 미리보기 없이 항목 수·총 금액만 → 바로 발주) */
+.rd .rd-order__brief { display: grid; gap: 8px; margin: 4px 0 10px; }
+.rd .rd-order__brief > div { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 12px; border-radius: 10px; background: var(--rd-bg); }
+.rd .rd-order__brief dt { --rd-fs: 13px; font-weight: 800; color: var(--rd-soft-ink); }
+.rd .rd-order__brief dd { --rd-fs: 13px; margin: 0; color: var(--rd-soft-ink); }
+.rd .rd-order__brief dd strong { --rd-fs: 21px; margin-right: 2px; font-weight: 800; color: var(--rd-ink); }
+.rd .rd-order__summary .rd-order__legend { justify-content: center; margin: 0 0 10px; }
+.rd .rd-order__summary .rd-order__confirm, .rd .rd-order__summary .rd-order__cart { display: inline-flex; align-items: center; justify-content: center; text-align: center; }

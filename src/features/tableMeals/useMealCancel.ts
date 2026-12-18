@@ -1,0 +1,82 @@
+import { useCallback, useEffect, useState } from 'react'
+import { cancelMeal, getCanceledMeals, restoreMeal, type CanceledMeal } from '../../api/mealCancel'
+import type { TableMealsDetailItem } from '../../api/operations'
+import { confirmDialog, showAlert } from '../../utils/dialog'
+
+/**
+ * 저장된 식단표의 끼니 취소(사유 필수)·되살리기와 취소 이력(2026-12-18 사용자 결정: 옮기기·바꾸기는 하지 않음, 되살리기는 같은 자리로만).
+ * '끼니 취소'를 켰을 때만 칸마다 [취소] 버튼이 보인다. 평소 화면·인쇄·메뉴 눌러 레시피 보기는 그대로.
+ * 사용 확정한 끼니와 지난 날짜 끼니는 취소하지 않는다(지난 날은 이미 먹었거나 확정할 일이라서).
+ */
+export type CancelCell = { date: string; weekday: string; rowLabel: string; menus: TableMealsDetailItem[] }
+export type CancelTarget = { mealServiceId: number; label: string; menus: string[] }
+
+const WEEK = ['월', '화', '수', '목', '금', '토', '일']
+const pad = (n: number) => String(n).padStart(2, '0')
+const dateValue = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+
+export function mealLabel(date: string, weekday: string, rowLabel: string) {
+  const short = `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`
+  return `${short}(${weekday || WEEK[(new Date(`${date}T00:00:00`).getDay() + 6) % 7]}) ${rowLabel}`
+}
+
+export function useMealCancel({ accountId, tableId, onChanged }: { accountId: string; tableId: string; onChanged: () => void }) {
+  const [on, setOn] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [canceled, setCanceled] = useState<CanceledMeal[]>([])
+  const [target, setTarget] = useState<CancelTarget | null>(null)
+  const today = dateValue(new Date())
+
+  const reloadCanceled = useCallback(() => {
+    if (!accountId || !tableId) { setCanceled([]); return }
+    getCanceledMeals(accountId, tableId).then(setCanceled).catch(() => setCanceled([]))
+  }, [accountId, tableId])
+  useEffect(() => { reloadCanceled() }, [reloadCanceled])
+  // 다른 식단표로 바꾸면 모드를 끈다
+  useEffect(() => { setOn(false); setMessage('') }, [tableId])
+
+  const cellState = (cell: CancelCell) => {
+    const mealServiceId = cell.menus[0]?.meal_service_id
+    const completed = cell.menus.some(menu => menu.service_status === 'COMPLETED')
+    const past = cell.date < today
+    const filled = cell.menus.length > 0
+    return { mealServiceId, completed, past, filled, cancelable: filled && !!mealServiceId && !completed && !past }
+  }
+
+  const ask = (cell: CancelCell) => {
+    const state = cellState(cell)
+    if (!state.cancelable || !state.mealServiceId) return
+    setTarget({ mealServiceId: state.mealServiceId, label: mealLabel(cell.date, cell.weekday, cell.rowLabel), menus: cell.menus.map(menu => menu.menu_name) })
+  }
+
+  const confirm = async (reason: string) => {
+    if (!target) return
+    setBusy(true)
+    try {
+      await cancelMeal(accountId, target.mealServiceId, reason)
+      setMessage(`${target.label} 끼니를 취소했어요. 오른쪽 '취소한 끼니'에 사유와 함께 남아요.`)
+      setTarget(null)
+      reloadCanceled()
+      onChanged()
+    } catch (error) {
+      void showAlert('error', '끼니를 취소하지 못했습니다', error instanceof Error ? error.message : '')
+    } finally { setBusy(false) }
+  }
+
+  const restore = async (meal: CanceledMeal) => {
+    const label = mealLabel(meal.meal_date, meal.weekday, meal.meal_slot_name)
+    if (!(await confirmDialog(`${label} 끼니를 되살릴까요?\n\n취소 전 메뉴·식수 그대로 같은 자리에 돌아오고 필요량을 다시 계산해요. 그 자리에 다른 식단이 있으면 되살릴 수 없어요.`, { title: '끼니 되살리기', confirmText: '되살리기' }))) return
+    setBusy(true)
+    try {
+      await restoreMeal(accountId, meal.meal_service_id)
+      setMessage(`${label} 끼니를 되살렸어요. 필요하면 발주를 다시 확인하세요.`)
+      reloadCanceled()
+      onChanged()
+    } catch (error) {
+      void showAlert('error', '끼니를 되살리지 못했습니다', error instanceof Error ? error.message : '')
+    } finally { setBusy(false) }
+  }
+
+  return { restore, on, toggle: () => { setOn(value => !value); setMessage('') }, busy, message, canceled, cellState, ask, target, close: () => setTarget(null), confirm }
+}

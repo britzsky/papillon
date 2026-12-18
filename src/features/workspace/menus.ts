@@ -39,6 +39,7 @@ export const majorMenus: MajorMenu[] = [
     items: [
       { label: '발주하기', to: '/order_manager/order', exact: true },
       { label: '발주서 관리', to: '/order_manager/orders', exact: true },
+      { label: '주문내역관리', to: '/order_manager/order-history', exact: true },
       { label: '공급사 연동', to: '/order_manager/suppliers', exact: true },
       { label: '공급사 매핑', to: '/order_manager/supplier-sites', exact: true },
     ],

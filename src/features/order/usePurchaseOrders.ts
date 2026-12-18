@@ -185,9 +185,15 @@ export function usePurchaseOrders(accountId: string, focusedId: string, focusMod
     finally { setBusy(false) }
   }
 
+  /** 검수서 인쇄용(2026-12-18 다시): 납품일 하루치 발주서(공급사 모두, 실패·취소 제외) */
+  const ordersForDelivery = async (date: string) => {
+    const result = await request(`/Procurement/Orders?${new URLSearchParams({ account_id: accountId, delivery_date: date, limit: '200' })}`)
+    return (result.orders as PurchaseOrder[]).filter(order => !['FAILED', 'CANCELED'].includes(order.status))
+  }
+
   return {
     from, setFrom, to, setTo, status, setStatus, offset, setOffset, supplierId, setSupplierId, suppliers,
-    orders, selected, selectOrder, busy, message, load, reconcile, inspect,
+    orders, selected, selectOrder, busy, message, load, reconcile, inspect, ordersForDelivery,
     receiptDate, setReceiptDate, receiptQuantity, setReceiptQuantity, receive,
     leftoverQty, leftoverChoice, setLeftoverChoice, shortageLines, shortageForm, setShortageForm, shortageNotice, setShortageNotice, cancelShortage,
     ingredients, receiptChoice, setReceiptChoice, needsIngredient,

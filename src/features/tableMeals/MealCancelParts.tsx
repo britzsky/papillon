@@ -1,0 +1,54 @@
+import { mealLabel, type CancelCell, type useMealCancel } from './useMealCancel'
+
+/** 끼니 취소(2026-12-18) 화면 조각: 켜는 버튼·안내 줄, 칸 위 [취소] 버튼, 오른쪽 '취소한 끼니' 이력 카드 */
+type MealCancel = ReturnType<typeof useMealCancel>
+
+export function MealCancelBar({ cancel }: { cancel: MealCancel }) {
+  return (
+    <div className="tmw-arrange no-print">
+      <button type="button" className={`tmw-arrange__toggle${cancel.on ? ' is-on' : ''}`} aria-pressed={cancel.on} onClick={cancel.toggle}>
+        {cancel.on ? '끼니 취소 끝내기' : '끼니 취소'}
+      </button>
+      {cancel.message ? <p className="tmw-arrange__hint" role="status"><span className="tmw-arrange__done">{cancel.message}</span></p>
+        : cancel.on ? <p className="tmw-arrange__hint" role="status">취소할 끼니 칸의 <b>취소</b>를 누르고 사유를 적어 주세요. 지우지 않고 이력에 남아요.</p> : null}
+    </div>
+  )
+}
+
+/** 칸 맨 위: [취소] 버튼, 취소할 수 없는 칸은 이유 표시 */
+export function MealCancelCellTools({ cancel, cell }: { cancel: MealCancel; cell: CancelCell }) {
+  const state = cancel.cellState(cell)
+  if (state.cancelable) return (
+    <div className="tmw-cell-actions no-print">
+      <button type="button" className="is-danger" disabled={cancel.busy} onClick={event => { event.stopPropagation(); cancel.ask(cell) }}>취소</button>
+    </div>
+  )
+  if (state.filled && (state.completed || state.past)) return <div className="tmw-cell-actions no-print"><span className="tmw-cell-lock">{state.completed ? '사용 확정' : '지난 날'}</span></div>
+  return null
+}
+
+export function CanceledMealsCard({ cancel }: { cancel: MealCancel }) {
+  if (!cancel.canceled.length) return null
+  return (
+    <section className="tmw-card tmw-side-card tmw-canceled" aria-label="취소한 끼니">
+      <h2 className="tmw-side-card__title">취소한 끼니 {cancel.canceled.length}개</h2>
+      <ul className="tmw-canceled__list">
+        {cancel.canceled.map(meal => (
+          <li key={meal.meal_service_id} className="tmw-canceled__item">
+            <div className="tmw-canceled__head">
+              <strong>{mealLabel(meal.meal_date, meal.weekday, meal.meal_slot_name)}</strong>
+              {meal.ordered_item_count > 0 ? <span className="tmw-canceled__ordered" title="이 끼니 기준으로 발주한 품목 — 주문내역관리에서 수량을 줄이거나 취소할 수 있어요">발주 {meal.ordered_item_count}품목</span> : null}
+            </div>
+            {meal.menu_names ? <p className="tmw-canceled__menus">{meal.menu_names}</p> : null}
+            <p className="tmw-canceled__reason">사유: {meal.cancel_reason}</p>
+            <div className="tmw-canceled__foot">
+              <p className="tmw-canceled__when">{meal.canceled_at}{meal.canceled_by ? ` · ${meal.canceled_by}` : ''}</p>
+              <button type="button" className="tmw-canceled__restore" disabled={cancel.busy} onClick={() => void cancel.restore(meal)}>되살리기</button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="tmw-side-card__note">취소한 끼니는 지우지 않고 남겨요. 잘못 취소했으면 [되살리기]로 같은 자리에 되돌려요. 발주한 재료는 주문내역관리에서 줄이거나 취소하세요.</p>
+    </section>
+  )
+}

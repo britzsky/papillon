@@ -89,7 +89,6 @@
 /* 화면 검수: 품목표 '들어옴' 체크 칸 */
 .rd .rd-recv__table .rd-recv__arrived { width: 56px; text-align: center; }
 .rd .rd-recv__table .rd-recv__arrived input { width: 20px; height: 20px; cursor: pointer; }
-}
 
 /* 2026-11-19 결품·배송 구분 */
 .rd .rd-recv__pending { padding: 10px 14px; }
@@ -117,3 +116,25 @@
 .rd .rd-recv__return-form label { display: flex; flex-direction: column; gap: 4px; }
 .rd .rd-recv__return-form input[type='text'], .rd .rd-recv__return-form input:not([type]) { min-width: 240px; }
 .rd .rd-recv__return-history ul { margin: 4px 0 0; padding-left: 18px; }
+
+/* 검수서·주문내역서(한 장 안에서 웰스토리·아워홈 영역 나눔, 2026-12-18) — 발주서 인쇄 규칙(supplier-order-print)에 덧붙임 */
+@media print {
+  body.workspace-ui > #supplier-order-print.vendor-doc .vendor-doc__vendor { margin-top:6mm; }
+  body.workspace-ui > #supplier-order-print.vendor-doc .vendor-doc__vendor + .vendor-doc__vendor { margin-top:9mm; padding-top:4mm; border-top:1.5px dashed #555; }
+  body.workspace-ui > #supplier-order-print.vendor-doc .vendor-doc__band { display:flex; align-items:baseline; justify-content:space-between; gap:4mm; margin:0 0 2mm; padding:2mm 3mm; background:#222; color:#fff !important; font-size:14pt !important; font-weight:800; letter-spacing:1px; -webkit-print-color-adjust:exact; print-color-adjust:exact; break-after:avoid; }
+  body.workspace-ui > #supplier-order-print.vendor-doc .vendor-doc__band small { color:#fff !important; font-size:9pt !important; font-weight:400; letter-spacing:0; }
+  body.workspace-ui > #supplier-order-print.vendor-doc .vendor-doc__vendor.is-WELSTORY .vendor-doc__band { background:#C2410C; }
+  body.workspace-ui > #supplier-order-print.vendor-doc .vendor-doc__vendor.is-OURHOME .vendor-doc__band { background:#1D4ED8; }
+  body.workspace-ui > #supplier-order-print.vendor-doc .insp-doc__info th { width:20mm !important; text-align:center !important; }
+  body.workspace-ui > #supplier-order-print.vendor-doc .insp-doc__supplier { margin-top:3mm; break-inside:auto; }
+  body.workspace-ui > #supplier-order-print.vendor-doc .insp-doc__supplier h3 { display:flex; align-items:baseline; justify-content:space-between; gap:4mm; margin:0 0 1.5mm; padding:1.2mm 2mm; border-left:4px solid #000; background:#f1f3f5; font-size:11pt !important; font-weight:800; -webkit-print-color-adjust:exact; print-color-adjust:exact; break-after:avoid; }
+  body.workspace-ui > #supplier-order-print.vendor-doc .insp-doc__supplier h3 small { font-size:9pt !important; font-weight:400; }
+  body.workspace-ui > #supplier-order-print.vendor-doc .vendor-doc__subtotal { margin:1.5mm 0 0; text-align:right; font-size:10pt; }
+  body.workspace-ui > #supplier-order-print.vendor-doc .vendor-doc__subtotal strong { font-size:11pt; }
+  body.workspace-ui > #supplier-order-print.vendor-doc .is-canceled td { color:#888 !important; text-decoration:line-through; }
+  body.workspace-ui > #supplier-order-print.inspection-print .insp-doc__check { width:10mm !important; font-size:14pt !important; }
+  body.workspace-ui > #supplier-order-print.inspection-print .insp-doc__blank { width:20mm !important; }
+  body.workspace-ui > #supplier-order-print.inspection-print .insp-doc__note { width:42mm !important; }
+  body.workspace-ui > #supplier-order-print.inspection-print .po-doc__items td { height:8mm !important; }
+  body.workspace-ui > #supplier-order-print.vendor-doc .po-doc__items thead { display:table-header-group; }
+}

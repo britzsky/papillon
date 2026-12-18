@@ -25,6 +25,34 @@ GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', i
 export type WeeklyMealSetting = { food_type: number; meal_plan_type: number; special_menu_id?: string; special_menu_name?: string }
 export type WeeklyMealSettings = Record<string, WeeklyMealSetting>
 
+/** 끼니별 식수(2026-12-18 사용자 결정: 매일·끼니마다 식수가 다름). 키 `날짜:끼니코드`, 기본 식수와 다른 곳만 둔다 */
+export type MealServings = Record<string, string>
+export const mealServingsKey = (date: string, slot: number | string | undefined) => `${date}:${slot ?? ''}`
+/** 저장·부족량 확인 전에 끼니마다 식수를 붙인다. 비었거나 0이면 기본 식수 */
+export function applyMealServings(payload: TableMealsSavePayload, defaultServings: string | number, overrides: MealServings): TableMealsSavePayload {
+  const base = Number(defaultServings)
+  return {
+    ...payload,
+    planned_servings: base,
+    meals: payload.meals.map((meal) => {
+      const own = Number(overrides[mealServingsKey(meal.meal_date, meal.meal_slot_code ?? meal.meal_slot)] || 0)
+      return { ...meal, planned_servings: Number.isInteger(own) && own > 0 ? own : base }
+    }),
+  }
+}
+/** 저장된 끼니별 식수 → 가장 많은 값을 기본 식수로, 나머지는 끼니별로 */
+export function splitSavedServings(items: Array<{ meal_date: string; meal_slot: string; meal_slot_code?: number; planned_servings?: number }>) {
+  const byMeal = new Map<string, number>()
+  for (const item of items)
+    if (item.planned_servings && item.planned_servings > 0) byMeal.set(mealServingsKey(item.meal_date.slice(0, 10), item.meal_slot_code ?? item.meal_slot), item.planned_servings)
+  const counts = new Map<number, number>()
+  for (const value of byMeal.values()) counts.set(value, (counts.get(value) ?? 0) + 1)
+  const base = [...counts.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0]
+  const overrides: MealServings = {}
+  for (const [key, value] of byMeal) if (value !== base) overrides[key] = String(value)
+  return { base, overrides }
+}
+
 export type ExtractedMenuItem = {
   text: string
   matchedMenu: MenuManagerItem | null
@@ -710,8 +738,11 @@ export function useTableMealsWorkspace() {
   const [isTableSaving, setIsTableSaving] = useState(false)
   const [tableSaveMessage, setTableSaveMessage] = useState('')
   const [plannedServings, setPlannedServings] = useState('')
+  /** 기본 식수와 다른 끼니의 식수(이번 주만) */
+  const [mealServings, setMealServings] = useState<MealServings>({})
   const [draftSessionAccount, setDraftSessionAccount] = useState('')
-  const restoredSettings = useRef<{ accountId: string; week: string; settings: WeeklyMealSettings } | null>(null)
+  const restoredSettings = useRef<{ accountId: string; week: string; settings: WeeklyMealSettings; servings?: MealServings } | null>(null)
+  const withServings = (payload: TableMealsSavePayload) => applyMealServings(payload, plannedServings, mealServings)
   const [savedStockCheck, setSavedStockCheck] = useState<{ loading: boolean; saveWhenSufficient: boolean; criteria: ShortageCriteria; payload: TableMealsSavePayload; result?: ShortageResult; impact?: PlanImpact; error?: string } | null>(null)
 
   /** 식단 저장. 저장한 식단표 ID를 돌려준다(취소·실패면 null). */
@@ -776,7 +807,7 @@ export function useTableMealsWorkspace() {
     return { account_id: payload.account_id, source: 'DRAFT', table_id: tableMealsId(payload),
       date_from: dates[0], date_to: dates[dates.length - 1] < today ? today : dates[dates.length - 1],
       delivery_date: dates[0] > today ? dates[0] : today, sold_to: '', average_days: 30, coverage_days: 1,
-      draft_meals: payload.meals.flatMap(meal => meal.menus.map(menu => ({ menu_id: menu.menu_id, planned_servings: payload.planned_servings!, meal_date: meal.meal_date }))) }
+      draft_meals: payload.meals.flatMap(meal => meal.menus.map(menu => ({ menu_id: menu.menu_id, planned_servings: meal.planned_servings ?? payload.planned_servings!, meal_date: meal.meal_date }))) }
   }
 
   const preparePlan = async (payload: TableMealsSavePayload, saveWhenSufficient = true) => {
@@ -997,7 +1028,7 @@ export function useTableMealsWorkspace() {
     try {
       const draft = JSON.parse(sessionStorage.getItem(`plan-editor:${selectedAccountId}`) || 'null')
       if (draft) {
-        restoredSettings.current = { accountId: selectedAccountId, week: draft.autoWeekValue, settings: draft.weeklyMealSettings || {} }
+        restoredSettings.current = { accountId: selectedAccountId, week: draft.autoWeekValue, settings: draft.weeklyMealSettings || {}, servings: draft.mealServings || {} }
         setSelectedMealPlanType(draft.selectedMealPlanType ?? 0)
         setDraftSessionAccount(selectedAccountId)
         setManualDays(draft.manualDays); setManualEveningSnackItems(draft.manualEveningSnackItems)
@@ -1078,8 +1109,8 @@ export function useTableMealsWorkspace() {
   useEffect(() => {
     const restored = restoredSettings.current
     if (restored?.accountId === selectedAccountId && restored.week === autoWeekValue) {
-      setWeeklyMealSettings(restored.settings); restoredSettings.current = null
-    } else { setWeeklyMealSettings({}) }
+      setWeeklyMealSettings(restored.settings); setMealServings(restored.servings ?? {}); restoredSettings.current = null
+    } else { setWeeklyMealSettings({}); setMealServings({}) }
     setIsWeeklySettingsOpen(false)
   }, [selectedAccountId, autoWeekValue])
 
@@ -1363,6 +1394,10 @@ export function useTableMealsWorkspace() {
       const menu = findEditorMenu(item.menu_id) ?? fallbackMenu(item.menu_id, item.menu_name, { menu_type: String(item.menu_type), menu_gubun: String(item.menu_gubun), food_type: item.food_type })
       day.meals[key] = [...day.meals[key], { text: item.menu_name, matchedMenu: menu, special: item.special_yn === 'Y' }]
     }
+    // 저장된 끼니별 식수를 그대로 불러온다(가장 많은 값 = 기본 식수)
+    const saved = splitSavedServings(tableMealDetailItems)
+    if (saved.base) setPlannedServings(String(saved.base))
+    setMealServings(saved.overrides)
     setEditingTable(selectedTableMeal); setEditingWeek(week); setSpecialReplace(null)
     setManualDays(days); setManualEveningSnackItems({}); setMealEditorSource(selectedTableMeal.source ?? 'manual')
     setManualTarget(days[0] ? { dayId: days[0].id, rowId: configuredMealSlotRows[0].id, mealKey: configuredMealSlotRows[0].key } : null)
@@ -2085,7 +2120,7 @@ export function useTableMealsWorkspace() {
       weeklyMealSettings,
     )
     if (!payload.meals.length) { setTableSaveMessage('저장할 메뉴가 없습니다.'); return }
-    await preparePlan({ ...payload, planned_servings: Number(plannedServings) })
+    await preparePlan(withServings(payload))
   }
 
   const handleAutoGenerate = async () => {
@@ -2183,7 +2218,7 @@ export function useTableMealsWorkspace() {
       setIsManualEditorOpen(true)
       const payload = buildTableMealsSavePayload(result, selectedAutoWeek, accountId, selectedAccountName,
         'auto', selectedMealPlanType, accountMealConfiguration, weeklyMealSettings)
-      await preparePlan({ ...payload, planned_servings: Number(plannedServings) }, false)
+      await preparePlan(withServings(payload), false)
     }
   }
 
@@ -2202,7 +2237,7 @@ export function useTableMealsWorkspace() {
       weeklyMealSettings,
     )
     if (!payload.meals.length) { setTableSaveMessage('저장할 메뉴가 없습니다.'); return }
-    await preparePlan({ ...payload, planned_servings: Number(plannedServings) })
+    await preparePlan(withServings(payload))
   }
 
   const getAiMatchedMenu = (text: string) => {
@@ -2223,10 +2258,7 @@ export function useTableMealsWorkspace() {
     const built = buildTableMealsSavePayload(result, editingWeek ?? selectedAutoWeek, selectedAccountId, selectedAccountName,
       mealEditorSource, selectedMealPlanType, accountMealConfiguration, weeklyMealSettings)
     if (!built.meals.length) throw new Error('발주할 식단 메뉴를 먼저 구성해주세요.')
-    const payload: TableMealsSavePayload = {
-      ...built,
-      planned_servings: Number(plannedServings),
-    }
+    const payload: TableMealsSavePayload = withServings(built)
     // 저장된 식단표 수정: 같은 식단표 ID·이름·주차로 다시 저장(서버가 그 주 식사를 바꾼다)
     if (editingTable) Object.assign(payload, { table_id: editingTable.table_id, table_name: editingTable.table_name,
       table_year: editingTable.table_year ?? payload.table_year, table_month: editingTable.table_month ?? payload.table_month, table_week: editingTable.table_week ?? payload.table_week })
@@ -2236,7 +2268,7 @@ export function useTableMealsWorkspace() {
     const key = `plan-procurement:${criteria.account_id}`
     sessionStorage.setItem(key, JSON.stringify(criteria))
     sessionStorage.setItem(`plan-editor:${criteria.account_id}`, JSON.stringify({ manualDays, manualEveningSnackItems,
-      autoGeneratedResult, plannedServings, autoWeekValue, mealEditorSource, isManualEditorOpen, weeklyMealSettings, selectedMealPlanType }))
+      autoGeneratedResult, plannedServings, mealServings, autoWeekValue, mealEditorSource, isManualEditorOpen, weeklyMealSettings, selectedMealPlanType }))
     return key
   }
   const openDraftProcurement = (criteria: ShortageCriteria) => {
@@ -2251,8 +2283,8 @@ export function useTableMealsWorkspace() {
   const goToFoodOrder = (_menuId: string) => {
     void _menuId // 공통 메뉴 액션 콜백 시그니처를 유지하고 전체 식단을 발주한다.
     if (selectedTableMeal && !isManualEditorOpen) { goToSavedFoodOrder(); return }
-    try { openDraftProcurement(createDraftCriteria(currentDraftPayload())) }
-    catch (error) { setTableSaveMessage(error instanceof Error ? error.message : '식단의 필요량을 확인해주세요.') }
+    // 2026-12-18: 발주는 저장된 식단으로만(어느 끼니 기준인지 남긴다) — 편집 중이면 저장하고 발주로
+    void saveCurrentAndOrder()
   }
   const checkCurrentDraftStock = async () => {
     try { await preparePlan(currentDraftPayload(), false) }
@@ -2264,7 +2296,7 @@ export function useTableMealsWorkspace() {
     try { keepDraft(createDraftCriteria(currentDraftPayload())) }
     catch { sessionStorage.removeItem(`plan-procurement:${selectedAccountId}`) }
   }, [draftSessionAccount, selectedAccountId, manualDays, manualEveningSnackItems, autoGeneratedResult,
-    plannedServings, autoWeekValue, mealEditorSource, isManualEditorOpen, weeklyMealSettings, selectedMealPlanType, accountMealConfiguration])
+    plannedServings, mealServings, autoWeekValue, mealEditorSource, isManualEditorOpen, weeklyMealSettings, selectedMealPlanType, accountMealConfiguration])
 
   const createShortageOrder = goToFoodOrder
 
@@ -2287,5 +2319,5 @@ export function useTableMealsWorkspace() {
       })),
   })
 
-  return { editorMenus, planMenus, favoriteOnly, setFavoriteOnly, toggleFavoriteMenu, isFavoriteMenu, templatePicker, setTemplatePicker, openTemplatePicker, applyTemplate, applyOtherAccountPlan, openSavedPlanEditor, editingTable, toggleSpecialMenu, specialReplace, startSpecialReplace, cancelSpecialReplace, saveDraftAsTemplate, pdfMenuOverrides, setPdfMenuOverrides, menuAliases, setMenuAliases, rememberPdfLinks, setRememberPdfLinks, pdfLinkMessage, setPdfLinkMessage, navigate, searchParams, initialAccountId, fileInputRef, selectedAccountId, setSelectedAccountId, selectedTableMonth, setSelectedTableMonth, selectedMealPlanType, setSelectedMealPlanType, accountOptions, setAccountOptions, accountMealSlots, setAccountMealSlots, accountMealConfiguration, setAccountMealConfiguration, reloadMealConfiguration, weeklyMealSettings, setWeeklyMealSettings, isWeeklySettingsOpen, setIsWeeklySettingsOpen, accountError, setAccountError, tableMeals, setTableMeals, setMenuItems, accountMenuItems, setAccountMenuItems, menuError, setMenuError, accountMenuError, setAccountMenuError, tableError, setTableError, isTableLoading, setIsTableLoading, isAccountMenuLoading, setIsAccountMenuLoading, isPdfParsing, setIsPdfParsing, pdfError, setPdfError, uploadedFileName, setUploadedFileName, pdfText, setPdfText, registerTarget, setRegisterTarget, originRevision, setOriginRevision, selectedTableMeal, setSelectedTableMeal, tableMealDetailItems, setTableMealDetailItems, tableMealDetailError, setTableMealDetailError, isTableMealDetailLoading, setIsTableMealDetailLoading, selectedDetailMenu, setSelectedDetailMenu, detailItems, setDetailItems, menuShortageById, setMenuShortageById, tableMealShortageById, setTableMealShortageById, detailError, setDetailError, isDetailLoading, setIsDetailLoading, recipeMenuState, setRecipeMenuState, recipeViewRequest, setRecipeViewRequest, recipeViewMode, setRecipeViewMode, recipeRegisterRequest, setRecipeRegisterRequest, aiMatchMessage, setAiMatchMessage, aiMatchedMenuIdsByText, setAiMatchedMenuIdsByText, isAiMatching, setIsAiMatching, autoWeekValue, setAutoWeekValue, autoGeneratedResult, setAutoGeneratedResult, autoGenerateMessage, setAutoGenerateMessage, isTableSaving, setIsTableSaving, tableSaveMessage, setTableSaveMessage, plannedServings, setPlannedServings, draftSessionAccount, setDraftSessionAccount, restoredSettings, savedStockCheck, setSavedStockCheck, persistPlan, saveAndOrder, saveCurrentAndOrder, createDraftCriteria, preparePlan, isManualEditorOpen, setIsManualEditorOpen, mealEditorSource, setMealEditorSource, manualDays, setManualDays, manualEveningSnackItems, setManualEveningSnackItems, manualTarget, setManualTarget, manualSearchText, setManualSearchText, manualFoodTypeFilter, setManualFoodTypeFilter, manualMenuTypeFilter, setManualMenuTypeFilter, manualMessage, setManualMessage, alert, setAlert, rawParsedResult, parsedPdfResult, updateWeeklyMealSetting, currentMonthWeeks, selectedAutoWeek, displayedMealResult, displayedMenuIds, selectedAccountName, configuredMealSlotRows, selectedTableMonthParts, matchedCount, tableMealDetailDays, manualSelectedDay, filteredManualMenus, closeAlert, handleUploadClick, openTableMealDetail, closeTableMealDetail, tableMealAccountName, printTableMealDetail, handleFileChange, transferPdfToEditor, setPdfOverride, openRegisterModal, handleRegisteredMenu, excelSheetOptions, excelSheetName, setExcelSheetName, excludedCourses, setExcludedCourses, unmatchedPdfMenus, handleBulkLinkedMenus, excludePdfTexts, getExtractedMenuTexts, handleAiMatch, refreshTableMeals, openManualEditor, closeManualEditor, openAutoEditor, getManualMealItems, addManualMenu, removeManualMenu, clearManualMeal, fillManualWithAutoRecommendation, saveManualTableMeals, handleAutoGenerate, handleSaveAutoTableMeals, getAiMatchedMenu, getMenuShortageClass, getTableMealShortageClass, currentDraftPayload, keepDraft, openDraftProcurement, goToSavedFoodOrder, goToFoodOrder, checkCurrentDraftStock, createShortageOrder, buildRecipeRequest, expectedPlanTypeOf, planTypeMismatches }
+  return { mealServings, setMealServings, editingWeek, editorMenus, planMenus, favoriteOnly, setFavoriteOnly, toggleFavoriteMenu, isFavoriteMenu, templatePicker, setTemplatePicker, openTemplatePicker, applyTemplate, applyOtherAccountPlan, openSavedPlanEditor, editingTable, toggleSpecialMenu, specialReplace, startSpecialReplace, cancelSpecialReplace, saveDraftAsTemplate, pdfMenuOverrides, setPdfMenuOverrides, menuAliases, setMenuAliases, rememberPdfLinks, setRememberPdfLinks, pdfLinkMessage, setPdfLinkMessage, navigate, searchParams, initialAccountId, fileInputRef, selectedAccountId, setSelectedAccountId, selectedTableMonth, setSelectedTableMonth, selectedMealPlanType, setSelectedMealPlanType, accountOptions, setAccountOptions, accountMealSlots, setAccountMealSlots, accountMealConfiguration, setAccountMealConfiguration, reloadMealConfiguration, weeklyMealSettings, setWeeklyMealSettings, isWeeklySettingsOpen, setIsWeeklySettingsOpen, accountError, setAccountError, tableMeals, setTableMeals, setMenuItems, accountMenuItems, setAccountMenuItems, menuError, setMenuError, accountMenuError, setAccountMenuError, tableError, setTableError, isTableLoading, setIsTableLoading, isAccountMenuLoading, setIsAccountMenuLoading, isPdfParsing, setIsPdfParsing, pdfError, setPdfError, uploadedFileName, setUploadedFileName, pdfText, setPdfText, registerTarget, setRegisterTarget, originRevision, setOriginRevision, selectedTableMeal, setSelectedTableMeal, tableMealDetailItems, setTableMealDetailItems, tableMealDetailError, setTableMealDetailError, isTableMealDetailLoading, setIsTableMealDetailLoading, selectedDetailMenu, setSelectedDetailMenu, detailItems, setDetailItems, menuShortageById, setMenuShortageById, tableMealShortageById, setTableMealShortageById, detailError, setDetailError, isDetailLoading, setIsDetailLoading, recipeMenuState, setRecipeMenuState, recipeViewRequest, setRecipeViewRequest, recipeViewMode, setRecipeViewMode, recipeRegisterRequest, setRecipeRegisterRequest, aiMatchMessage, setAiMatchMessage, aiMatchedMenuIdsByText, setAiMatchedMenuIdsByText, isAiMatching, setIsAiMatching, autoWeekValue, setAutoWeekValue, autoGeneratedResult, setAutoGeneratedResult, autoGenerateMessage, setAutoGenerateMessage, isTableSaving, setIsTableSaving, tableSaveMessage, setTableSaveMessage, plannedServings, setPlannedServings, draftSessionAccount, setDraftSessionAccount, restoredSettings, savedStockCheck, setSavedStockCheck, persistPlan, saveAndOrder, saveCurrentAndOrder, createDraftCriteria, preparePlan, isManualEditorOpen, setIsManualEditorOpen, mealEditorSource, setMealEditorSource, manualDays, setManualDays, manualEveningSnackItems, setManualEveningSnackItems, manualTarget, setManualTarget, manualSearchText, setManualSearchText, manualFoodTypeFilter, setManualFoodTypeFilter, manualMenuTypeFilter, setManualMenuTypeFilter, manualMessage, setManualMessage, alert, setAlert, rawParsedResult, parsedPdfResult, updateWeeklyMealSetting, currentMonthWeeks, selectedAutoWeek, displayedMealResult, displayedMenuIds, selectedAccountName, configuredMealSlotRows, selectedTableMonthParts, matchedCount, tableMealDetailDays, manualSelectedDay, filteredManualMenus, closeAlert, handleUploadClick, openTableMealDetail, closeTableMealDetail, tableMealAccountName, printTableMealDetail, handleFileChange, transferPdfToEditor, setPdfOverride, openRegisterModal, handleRegisteredMenu, excelSheetOptions, excelSheetName, setExcelSheetName, excludedCourses, setExcludedCourses, unmatchedPdfMenus, handleBulkLinkedMenus, excludePdfTexts, getExtractedMenuTexts, handleAiMatch, refreshTableMeals, openManualEditor, closeManualEditor, openAutoEditor, getManualMealItems, addManualMenu, removeManualMenu, clearManualMeal, fillManualWithAutoRecommendation, saveManualTableMeals, handleAutoGenerate, handleSaveAutoTableMeals, getAiMatchedMenu, getMenuShortageClass, getTableMealShortageClass, currentDraftPayload, keepDraft, openDraftProcurement, goToSavedFoodOrder, goToFoodOrder, checkCurrentDraftStock, createShortageOrder, buildRecipeRequest, expectedPlanTypeOf, planTypeMismatches }
 }

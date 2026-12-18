@@ -7,6 +7,8 @@ import TouchLayout from '../../mobile/TouchLayout'
 import WorkflowBar from '../../components/WorkflowBar'
 import DeadlineAlertSlot from '../../components/DeadlineAlertSlot'
 import SupplierOrderPrint from './SupplierOrderPrint'
+import InspectionPrint from './InspectionPrint'
+import { flushSync } from 'react-dom'
 import { buildApiUrl } from '../../config/api'
 import { ORDER_STATUS_LABELS as labels, RECEIVABLE_STATUSES, UNCERTAIN_STATUSES, closedByShortage, remainingQty, usePurchaseOrders, type OrderItem, type PurchaseOrder } from '../../features/order/usePurchaseOrders'
 import { SHORTAGE_SOURCES, deliveryLabel, type ShortageSource } from '../../api/receiving'
@@ -36,6 +38,7 @@ const inspectedText = (value?: string | null) => { const v = String(value || '')
  * 이번 주 납품일 칸 → 공급사 확인 요망 띠 → 그날 발주서 목록 + 선택한 발주서(단계·품목·공급사 출고·받은 수량·입고).
  * 2026-10-29 검수: 검수완료는 공급사 발주서별 → 검수완료 뒤에만 입고.
  * 2026-12-07 검수서 인쇄 없앰(사용자 결정: 현장은 공급사가 주는 품목리스트로 확인) → 품목표 '들어옴' 체크(받은 수량 0/남은 수량)로 화면에서 검수.
+ * 2026-12-18 검수서 인쇄 다시(사용자 요청): 납품일 하루치를 한 장으로, 안에서 웰스토리·아워홈 영역을 나눈다. 화면 '들어옴' 체크도 그대로.
  */
 /** shell: 'tablet'이면 태블릿 틀(TouchLayout, 위 물방울 메뉴) 안에 같은 본문(2026-11-23 사용자 결정: 태블릿 발주서·입고 = 브라우저) */
 export default function PurchaseOrderManager({ shell = 'pc' }: { shell?: 'pc' | 'tablet' }) {
@@ -44,7 +47,7 @@ export default function PurchaseOrderManager({ shell = 'pc' }: { shell?: 'pc' | 
   const focusedId = params.get('purchase_order_id') || ''
   const {
     from, setFrom, to, setTo, status, setStatus, offset, setOffset, supplierId, setSupplierId, suppliers,
-    orders, selected, selectOrder, busy, message, load, reconcile, inspect,
+    orders, selected, selectOrder, busy, message, load, reconcile, inspect, ordersForDelivery,
     receiptDate, setReceiptDate, receiptQuantity, setReceiptQuantity, receive,
     leftoverQty, leftoverChoice, setLeftoverChoice, shortageLines, shortageForm, setShortageForm, shortageNotice, setShortageNotice, cancelShortage,
     ingredients, receiptChoice, setReceiptChoice, needsIngredient,
@@ -148,6 +151,25 @@ export default function PurchaseOrderManager({ shell = 'pc' }: { shell?: 'pc' | 
   // 화면 검수: 아직 받을 것이 남은 품목 중 '들어옴'(받은 수량 > 0) 개수
   const checkable = selected ? selected.items.filter(item => remainingQty(item) > 0) : []
   const arrivedCount = checkable.filter(item => Number(receiptQuantity(item)) > 0).length
+  // 검수서 인쇄: 고른 납품일(없으면 선택한 발주서의 납품일, 그것도 없으면 오늘) 하루치를 한 장으로(공급사 영역 구분)
+  const [inspection, setInspection] = useState<{ date: string; orders: PurchaseOrder[] } | null>(null)
+  const [printError, setPrintError] = useState('')
+  const inspectionDay = activeDay || selected?.requested_delivery_date || today
+  const printInspection = async () => {
+    setPrintError('')
+    try {
+      const list = await ordersForDelivery(inspectionDay)
+      if (!list.length) { setPrintError(`${shortDate(inspectionDay)} 납품 예정 발주서가 없어요.`); return }
+      flushSync(() => setInspection({ date: inspectionDay, orders: list }))
+      // PDF로 저장할 때 파일 이름 = 브라우저 제목 → '고객사명_검수서_납품일자'. 인쇄 창을 닫으면 원래 제목으로
+      const name = (list[0]?.account_name || localStorage.getItem('account_name') || accountId).replace(/[\\/:*?"<>|]+/g, ' ').trim()
+      const previousTitle = document.title
+      document.title = `${name}_검수서_${inspectionDay}`
+      try { window.print() } finally { document.title = previousTitle }
+    } catch (error) { setPrintError(error instanceof Error ? error.message : '검수서를 불러오지 못했습니다.') }
+    finally { setInspection(null) }
+  }
+
   const note = !selected ? '' : !receivable ? '' : !inspected ? '공급사 품목리스트와 맞춰 보고 안 온 품목은 체크를 푼 뒤 검수완료를 눌러 주세요' : changedCount ? `공급사가 주문과 다른 수량을 출고한 품목 ${changedCount}개 · 받은 수량을 출고 수량으로 미리 채워뒀어요` : shippedCount && shippedCount === live.length ? '주문한 수량 그대로 출고됐어요' : '물건이 도착하면 받은 수량만 확인해 주세요'
 
   const content = <>
@@ -156,8 +178,10 @@ export default function PurchaseOrderManager({ shell = 'pc' }: { shell?: 'pc' | 
         <h1 className="rd-sr-only">발주서·입고 관리</h1>
         <div className="rd-recv__head-actions">
           {accountId ? <Link className="rd-btn" to={`/inventory/account?${new URLSearchParams({ account_id: accountId })}`}>재고·직접구매 등록</Link> : null}
+          {accountId ? <button type="button" className="rd-btn" disabled={busy} title="이 날 납품되는 웰스토리·아워홈 발주서를 한 장의 검수서로 인쇄(공급사 영역 구분)" onClick={() => void printInspection()}>검수서 인쇄 ({shortDate(inspectionDay)} 납품)</button> : null}
           {selected ? <button type="button" className="rd-btn" disabled={busy} title="선택한 공급사 발주서 인쇄" onClick={() => window.print()}>발주서 인쇄</button> : null}
         </div>
+        {printError ? <p className="rd-recv__message rd-text-warn" role="alert">{printError}</p> : null}
         <DeadlineAlertSlot />
       </header>
 
@@ -301,5 +325,5 @@ export default function PurchaseOrderManager({ shell = 'pc' }: { shell?: 'pc' | 
       </div>
     </div>
   </>
-  return <div className="purchase-orders">{shell === 'tablet' ? <TouchLayout title="발주서·입고 관리" pcContent><WorkflowBar />{content}</TouchLayout> : <TopMenuLayout title="발주서·입고 관리">{content}</TopMenuLayout>}{selected && <SupplierOrderPrint order={selected} accountId={accountId} labels={labels} />}</div>
+  return <div className="purchase-orders">{shell === 'tablet' ? <TouchLayout title="발주서·입고 관리" pcContent><WorkflowBar />{content}</TouchLayout> : <TopMenuLayout title="발주서·입고 관리">{content}</TopMenuLayout>}{inspection ? <InspectionPrint date={inspection.date} orders={inspection.orders} accountId={accountId} /> : selected && <SupplierOrderPrint order={selected} accountId={accountId} labels={labels} />}</div>
 }

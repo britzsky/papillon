@@ -29,6 +29,7 @@ const NAV: NavGroup[] = [
   { key: 'order', label: '발주', icon: 'order', items: [
     { label: '발주하기', to: '/order_manager/order', hint: '부족한 식재료 주문' },
     { label: '발주서 · 입고', to: '/order_manager/orders', hint: '주문 결과 확인 · 입고 확정' },
+    { label: '주문내역관리', to: '/order_manager/order-history', hint: '수량 변경 · 품목 취소 · 주문내역서' },
     { label: '공급사 연동', to: '/order_manager/suppliers', hint: '웰스토리 · 아워홈 연결 상태' },
     { label: '사업장 매핑', to: '/order_manager/supplier-sites', hint: '거래처별 공급사 사업장' },
   ] },

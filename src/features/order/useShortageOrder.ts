@@ -6,7 +6,7 @@ import { submitMixedProcurement, type BatchResult } from '../../api/mixedProcure
 import { getTableMealsList, type TableMealsItem } from '../../api/operations'
 import { getSupplierSites, type SupplierSite } from '../../api/supplierIntegration'
 import { getPlanDates, getShortages, MANUAL_MAX_ORDER_QTY, matchesStockFilter, previewShortageOrder, shortageStockStatus, type OrderPreview, type OrderSelection, type ShortageCriteria, type ShortageResult, type ShortageOffer, type ShortageRow, type ShortageStockFilter } from '../../api/shortageProcurement'
-import { showAlert, showOrderResult } from '../../utils/dialog'
+import { confirmDialog, showAlert, showOrderResult } from '../../utils/dialog'
 
 export const day = (offset = 0) => { const date = new Date(); date.setDate(date.getDate() + offset); return date.toLocaleDateString('sv-SE') }
 const shiftDay = (value: string, days: number) => { const d = new Date(`${value}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10) }
@@ -255,14 +255,14 @@ export function useShortageOrder(fixedSource?: 'PLAN' | 'STOCK' | 'INVENTORY' | 
     catch (e) { setError(e instanceof Error ? e.message : '발주서 확인 실패'); setRevision(value => value + 1) }
     finally { setPreviewing(false) }
   }
-  const submit = async () => {
-    if (!preview || submitting || completed) return
+  const submit = async (checked: OrderPreview | null = preview) => {
+    if (!checked || submitting || completed) return
     setSubmitting(true); setMessage('')
     try {
       const response = await submitMixedProcurement({
-        account_id: accountId, shortage_criteria: preview.criteria,
-        items: preview.items.map(row => ({ source_ingredient_id: row.ingredient_id, supplier_offer_id: row.offer.supplier_offer_id,
-          delivery_terms_confirmed: row.delivery_terms_confirmed, delivery_date: preview.criteria.delivery_date, order_qty: row.order_qty, expected_price: row.offer.purchase_price })),
+        account_id: accountId, shortage_criteria: checked.criteria,
+        items: checked.items.map(row => ({ source_ingredient_id: row.ingredient_id, supplier_offer_id: row.offer.supplier_offer_id,
+          delivery_terms_confirmed: row.delivery_terms_confirmed, delivery_date: checked.criteria.delivery_date, order_qty: row.order_qty, expected_price: row.offer.purchase_price })),
       })
       setBatchResult(response); setCompleted(true); setSelected({}); clearDeadlineAlertCache()
       setMessage('공급사별 발주 결과를 확인해주세요.')
@@ -274,6 +274,35 @@ export function useShortageOrder(fixedSource?: 'PLAN' | 'STOCK' | 'INVENTORY' | 
     finally { setSubmitting(false) }
   }
   const closePreview = () => { if (submitting) return; setPreview(null); setRevision(value => value + 1) }
+  /**
+   * 바로 발주(2026-12-18 사용자 결정: 발주서 미리보기 없이 항목 수·총 금액만 확인하고 보낸다).
+   * 서버 검증(가격·발주 가능·마감)은 그대로 거치고, 확인 창에는 검증된 항목 수·총 금액·공급사별 항목 수·마감 경고 수만 보인다.
+   */
+  const orderNow = async () => {
+    if (submitting || previewing || completed || !Object.keys(selected).length) return
+    setPreviewing(true); setError(''); setMessage(''); setBatchResult(null)
+    let checked: OrderPreview
+    try { checked = await previewShortageOrder(criteria, Object.values(selected)) }
+    catch (e) { setError(e instanceof Error ? e.message : '발주 확인 실패'); setRevision(value => value + 1); return }
+    finally { setPreviewing(false) }
+    if (!checked.items.length) { setError('발주할 수 있는 항목이 없어요.'); setRevision(value => value + 1); return }
+    const counts = checked.items.reduce<Record<string, { name: string; count: number }>>((acc, row) => {
+      const item = acc[row.offer.supplier_code] ||= { name: row.offer.supplier_name, count: 0 }
+      item.count += 1
+      return acc
+    }, {})
+    const warnings = checked.items.filter(row => deliveryWarning(row.offer, checked.criteria.delivery_date, guidanceNow)).length
+    const dropped = Object.keys(selected).length - checked.items.length
+    const lines = [
+      `${checked.items.length}개 항목 · 총 ${Math.round(Number(checked.item_amount) || 0).toLocaleString('ko-KR')}원`,
+      Object.values(counts).map(item => `${item.name} ${item.count}개`).join(' · '),
+      dropped > 0 ? `발주할 수 없어 빠진 항목 ${dropped}개` : '',
+      warnings > 0 ? `납품일·마감을 확인할 항목 ${warnings}개` : '',
+      '확인을 누르면 바로 공급사에 발주합니다. 보낸 뒤에는 주문내역관리에서 수량을 고치거나 취소할 수 있어요.',
+    ].filter(Boolean)
+    if (!(await confirmDialog(lines.join('\n'), { title: '발주할까요?', confirmText: '발주하기' }))) return
+    await submit(checked)
+  }
   /** 잘못 담은 품목 빼기(2026-12-10): 선택에서 지우고, 최종 검토 중이면 남은 품목으로 서버 검증을 다시 받는다(하나도 안 남으면 검토 닫기) */
   const removeSelection = async (ingredientId: string) => {
     if (submitting || completed) return
@@ -288,5 +317,5 @@ export function useShortageOrder(fixedSource?: 'PLAN' | 'STOCK' | 'INVENTORY' | 
     finally { setPreviewing(false) }
   }
 
-  return { accountId, focusIngredient, criteria, setCriteria, chooseDelivery, chooseLastMealDay, guidanceNow, plans, sites, result, selected, setSelected, keyword, setKeyword, stockFilter, setStockFilter, autoRefresh, setAutoRefresh, revision, setRevision, loading, error, setError, message, setMessage, batchResult, setBatchResult, preview, setPreview, previewing, submitting, setSubmitting, completed, setCompleted, update, stockCounts, rows, selectionCount, selectedAmount, selectedSuppliers, makePreview, submit, closePreview, removeSelection }
+  return { accountId, focusIngredient, criteria, setCriteria, chooseDelivery, chooseLastMealDay, guidanceNow, plans, sites, result, selected, setSelected, keyword, setKeyword, stockFilter, setStockFilter, autoRefresh, setAutoRefresh, revision, setRevision, loading, error, setError, message, setMessage, batchResult, setBatchResult, preview, setPreview, previewing, submitting, setSubmitting, completed, setCompleted, update, stockCounts, rows, selectionCount, selectedAmount, selectedSuppliers, makePreview, submit, orderNow, closePreview, removeSelection }
 }

@@ -325,7 +325,7 @@ function StockCheckBody({ w, check, rows, missing }: { w: W; check: NonNullable<
       <footer className="t-sheet__actions tc-stock__actions">
         <button type="button" className="t-btn" onClick={() => w.setSavedStockCheck(null)}>닫기</button>
         <button type="button" className="t-btn" disabled={check.loading} onClick={() => void w.preparePlan(check.payload, check.saveWhenSufficient)}>다시 확인</button>
-        <button type="button" className="t-btn is-soft" disabled={check.loading || !rows.length} onClick={() => w.openDraftProcurement(check.criteria)}>부족 식재료 먼저 발주</button>
+        <button type="button" className="t-btn is-soft" disabled={check.loading || w.isTableSaving || !rows.length || !!check.error || missing.length > 0} onClick={() => void w.saveAndOrder(check.payload)}>저장하고 부족 식재료 발주</button>
         <button type="button" className="t-btn is-primary" disabled={check.loading || w.isTableSaving || !!check.error || missing.length > 0 || rows.some(row => row.issues.length > 0)} onClick={() => void w.persistPlan(check.payload)}>식단만 저장</button>
       </footer>
     </section>

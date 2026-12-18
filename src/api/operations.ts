@@ -199,6 +199,12 @@ export type TableMealsDetailItem = {
   /** 특식 메뉴 여부(메뉴 단위, 2026-10-27). 끼니 특식 메모는 special_note */
   special_yn?: 'Y' | 'N'
   special_note?: string
+  /** 그 끼니 예정 식수 */
+  planned_servings?: number
+  /** 끼니(날짜·식사) ID — 옮기기·취소(2026-12-18) */
+  meal_service_id?: number
+  /** 끼니 상태 DRAFT/COMPLETED(사용 확정) */
+  service_status?: string
 }
 
 export type MealPlanAnalysisItem = {
@@ -236,6 +242,7 @@ export type TableMealsQueryPeriod = {
 }
 
 export type TableMealsSavePayload = {
+  /** 기본 식수(끼니에 따로 적지 않은 곳에 쓴다) */
   planned_servings?: number
   /** 저장된 식단표를 고쳐 다시 저장할 때 그 식단표 ID(없으면 거래처·연·월·주차·출처·유형으로 만든다) */
   table_id?: string
@@ -252,6 +259,8 @@ export type TableMealsSavePayload = {
     special_yn?: 'Y' | 'N'
     /** 특식 메모(무슨 특식인지, 예: 삼계탕) */
     special_note?: string
+    /** 이 끼니 예정 식수(2026-12-18: 끼니마다 다름). 없으면 기본 식수 */
+    planned_servings?: number
     meal_date: string
     weekday: string
     meal_slot: string
@@ -772,6 +781,9 @@ function normalizeTableMealsDetailItem(record: RawRecord, index: number): TableM
     meal_slot_code: record.meal_slot_code == null ? undefined : asNumber(record.meal_slot_code),
     special_yn: record.special_yn === 'Y' ? 'Y' : 'N',
     special_note: record.special_note == null ? undefined : asText(record.special_note),
+    planned_servings: record.planned_servings == null ? undefined : asNumber(record.planned_servings),
+    meal_service_id: record.meal_service_id == null ? undefined : asNumber(record.meal_service_id),
+    service_status: record.service_status == null ? undefined : asText(record.service_status),
   }
 }
 
