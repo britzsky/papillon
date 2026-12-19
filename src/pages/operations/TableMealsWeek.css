@@ -151,6 +151,8 @@
   .rd .tmw-side-card { padding: 16px 16px 18px; text-align: center; }
   .rd .tmw .tmw-side-card__title { --rd-fs: 14px; margin: 0 0 12px; font-weight: 800; color: var(--rd-ink); }
   .rd .tmw-side-card__note { --rd-fs: 11px; margin: 10px 0 0; color: var(--rd-muted); }
+  /* 안내 문구 안 링크(취소한 끼니 카드의 '주문내역관리', 2026-12-19) */
+  .rd .tmw-side-card__note a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
   .rd .tmw-side-card__empty { --rd-fs: 12px; margin: 4px 0; color: var(--rd-muted); }
   .rd .tmw-shortage .rd-btn { width: 100%; margin-top: 10px; }
   .rd .tmw-shortage .tmw-side-card__title { color: var(--rd-red); }

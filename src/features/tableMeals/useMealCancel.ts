@@ -78,5 +78,5 @@ export function useMealCancel({ accountId, tableId, onChanged }: { accountId: st
     } finally { setBusy(false) }
   }
 
-  return { restore, on, toggle: () => { setOn(value => !value); setMessage('') }, busy, message, canceled, cellState, ask, target, close: () => setTarget(null), confirm }
+  return { accountId, restore, on, toggle: () => { setOn(value => !value); setMessage('') }, busy, message, canceled, cellState, ask, target, close: () => setTarget(null), confirm }
 }

@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { mealLabel, type CancelCell, type useMealCancel } from './useMealCancel'
 
 /** 끼니 취소(2026-12-18) 화면 조각: 켜는 버튼·안내 줄, 칸 위 [취소] 버튼, 오른쪽 '취소한 끼니' 이력 카드 */
@@ -48,7 +49,11 @@ export function CanceledMealsCard({ cancel }: { cancel: MealCancel }) {
           </li>
         ))}
       </ul>
-      <p className="tmw-side-card__note">취소한 끼니는 지우지 않고 남겨요. 잘못 취소했으면 [되살리기]로 같은 자리에 되돌려요. 발주한 재료는 주문내역관리에서 줄이거나 취소하세요.</p>
+      {/* 2026-12-19 사용자 요청: 안내 짧게, '주문내역관리'는 눌러서 이동 */}
+      <p className="tmw-side-card__note">
+        같은 자리로 되돌리려면 되살리기를 클릭하세요.<br />
+        발주한 재료는 <Link to={`/order_manager/order-history?${new URLSearchParams({ account_id: cancel.accountId })}`}>주문내역관리</Link>에서 줄이거나 취소하세요.
+      </p>
     </section>
   )
 }
