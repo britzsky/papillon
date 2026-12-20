@@ -328,7 +328,6 @@
   .rd .tmw .tmw-cell-actions button { --button-height: 24px; height: 24px; padding: 0 12px; --rd-fs: 11px; font-weight: 800;
     --rd-btn-radius: 999px; --rd-btn-bg: var(--rd-card); --rd-btn-fg: var(--rd-soft-ink); --rd-btn-line: var(--rd-line-strong); }
   .rd .tmw .tmw-cell-actions button.is-danger { --rd-btn-hover-bg: var(--rd-red-soft); --rd-btn-hover-fg: var(--rd-red); --rd-btn-hover-line: var(--rd-red); }
-  .rd .tmw-cell-lock { display: inline-flex; align-items: center; justify-content: center; padding: 2px 9px; border-radius: 999px; background: var(--rd-bg); color: var(--rd-muted); font-size: 10.5px; font-weight: 700; }
 
   /* 오른쪽 '취소한 끼니' 이력 카드 */
   .rd .tmw .tmw-canceled .tmw-side-card__title { color: var(--rd-soft-ink); }

@@ -54,6 +54,17 @@ export async function cancelMeal(accountId: string, mealServiceId: number, reaso
   }), '끼니를 취소하지 못했습니다.')
 }
 
+/**
+ * 사용 확정 취소(2026-12-20): 차감했던 재고를 원래 상품·LOT로 되돌리고 끼니를 확정 전(DRAFT)으로.
+ * 식사별 보기의 '확정 취소'(features/mealUsage/useMealUsage.cancelMeal)와 같은 서버 호출.
+ */
+export async function unconfirmMeal(accountId: string, mealServiceId: number) {
+  return readJson<{ message: string }>(await fetch(buildApiUrl('/v2/meal-plans/services'), {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ account_id: accountId, meal_service_id: mealServiceId, status: 'DRAFT', user_id: localStorage.getItem('user_id') || '' }),
+  }), '사용 확정을 취소하지 못했습니다.')
+}
+
 /** 잘못 취소한 끼니를 같은 날·끼니 자리로 되살린다(그 자리에 다른 식단이 있으면 서버가 막음) */
 export async function restoreMeal(accountId: string, mealServiceId: number) {
   return readJson<{ message: string }>(await fetch(buildApiUrl('/v2/meal-plans/services/restore'), {

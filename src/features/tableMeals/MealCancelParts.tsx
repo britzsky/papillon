@@ -11,7 +11,7 @@ export function MealCancelBar({ cancel }: { cancel: MealCancel }) {
         {cancel.on ? '끼니 취소 끝내기' : '끼니 취소'}
       </button>
       {cancel.message ? <p className="tmw-arrange__hint" role="status"><span className="tmw-arrange__done">{cancel.message}</span></p>
-        : cancel.on ? <p className="tmw-arrange__hint" role="status">취소할 끼니 칸의 <b>취소</b>를 누르고 사유를 적어 주세요. 지우지 않고 이력에 남아요.</p> : null}
+        : cancel.on ? <p className="tmw-arrange__hint" role="status">취소할 끼니 칸의 <b>취소</b>를 누르고 사유를 적어 주세요. 지우지 않고 이력에 남아요. 사용 확정한 끼니는 <b>확정 취소</b>를 먼저 눌러 주세요.</p> : null}
     </div>
   )
 }
@@ -24,7 +24,11 @@ export function MealCancelCellTools({ cancel, cell }: { cancel: MealCancel; cell
       <button type="button" className="is-danger" disabled={cancel.busy} onClick={event => { event.stopPropagation(); cancel.ask(cell) }}>취소</button>
     </div>
   )
-  if (state.filled && (state.completed || state.past)) return <div className="tmw-cell-actions no-print"><span className="tmw-cell-lock">{state.completed ? '사용 확정' : '지난 날'}</span></div>
+  if (state.unconfirmable) return (
+    <div className="tmw-cell-actions no-print">
+      <button type="button" disabled={cancel.busy} title="사용 확정을 풀고 차감한 재고를 되돌립니다" onClick={event => { event.stopPropagation(); void cancel.unconfirm(cell) }}>확정 취소</button>
+    </div>
+  )
   return null
 }
 

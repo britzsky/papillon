@@ -32,7 +32,8 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
  * 실제 식수 입력 → 차감 미리보기(서버가 실제 차감을 계산한 뒤 롤백) → 재확인 → 일괄 확정.
  * 확인 창(confirm)은 화면마다 모양이 달라 cancelMeal 호출 전에 화면에서 묻는다.
  */
-export function useMealUsage(accountId: string, tableId: string, onChanged: () => void) {
+/** refreshKey: 화면 다른 곳(식단표 칸의 확정 취소·끼니 취소)에서 바뀌면 다시 불러온다 */
+export function useMealUsage(accountId: string, tableId: string, onChanged: () => void, refreshKey = 0) {
   const [meals, setMeals] = useState<Meal[]>([])
   const [allowUnserved, setAllowUnserved] = useState(false)
   const [targets, setTargets] = useState<Meal[]>([])
@@ -53,7 +54,7 @@ export function useMealUsage(accountId: string, tableId: string, onChanged: () =
       .then(data => { setMeals(data.meals); setAllowUnserved(Boolean(data.allow_unserved)) })
       .catch(e => { if (e.name !== 'AbortError') setError(e.message) })
     return () => controller.abort()
-  }, [accountId, tableId, revision])
+  }, [accountId, tableId, revision, refreshKey])
 
   const confirmable = useMemo(() => meals.filter(m => m.confirmable), [meals])
   const completed = meals.filter(m => m.status === 'COMPLETED').length

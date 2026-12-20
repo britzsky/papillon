@@ -399,7 +399,7 @@ function TableMealsManager({ shell = 'pc' }: { shell?: 'pc' | 'tablet' }) {
                       </div> : null}
                     </div>
                     <div className="tmw-sheet__usage no-print">
-                      <MealUsageControls accountId={selectedTableMeal.account_id || selectedAccountId} tableId={selectedTableMeal.table_id} onChanged={() => { setOriginRevision(r => r + 1); setSelectedTableMeal({ ...selectedTableMeal }) }} />
+                      <MealUsageControls accountId={selectedTableMeal.account_id || selectedAccountId} tableId={selectedTableMeal.table_id} refreshKey={originRevision} onChanged={() => { setOriginRevision(r => r + 1); setSelectedTableMeal({ ...selectedTableMeal }) }} />
                     </div>
                     <MealCancelBar cancel={mealCancel} />
                     <div className="table-meals-sheet tmw-sheet__body">
@@ -427,7 +427,7 @@ function TableMealsManager({ shell = 'pc' }: { shell?: 'pc' | 'tablet' }) {
                                   const menus = mealRow.id === 'snack-evening' ? [] : day.meals[mealRow.key] ?? []
                                   const cell = mealCancel.on && mealRow.id !== 'snack-evening' ? { date: day.date, weekday: day.weekday, rowLabel: mealRow.label, menus } : null
                                   return (
-                                    <td key={`${day.key}-${mealRow.id}`} className={[day.date === todayValue ? 'is-today' : '', cell && mealCancel.cellState(cell).filled && !mealCancel.cellState(cell).cancelable ? 'tma-cell is-locked' : ''].filter(Boolean).join(' ') || undefined}>
+                                    <td key={`${day.key}-${mealRow.id}`} className={[day.date === todayValue ? 'is-today' : '', cell && mealCancel.cellState(cell).filled && !mealCancel.cellState(cell).cancelable && !mealCancel.cellState(cell).unconfirmable ? 'tma-cell is-locked' : ''].filter(Boolean).join(' ') || undefined}>
                                       {cell ? <MealCancelCellTools cancel={mealCancel} cell={cell} /> : null}
                                       <MealCalories menus={menus} />
                                       {menus.length > 0 ? (

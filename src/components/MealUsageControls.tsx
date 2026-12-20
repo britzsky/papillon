@@ -7,12 +7,12 @@ import { confirmDialog } from '../utils/dialog'
  * 식단표(주) 사용 확정 — PC 화면. 로직은 features/mealUsage/useMealUsage(모바일과 공용).
  * 재고가 부족하면 확정하지 않고 직접 구매 입력·입고 확정으로 안내한다.
  */
-export default function MealUsageControls({ accountId, tableId, onChanged }: { accountId: string; tableId: string; onChanged: () => void }) {
+export default function MealUsageControls({ accountId, tableId, onChanged, refreshKey = 0 }: { accountId: string; tableId: string; onChanged: () => void; refreshKey?: number }) {
   const {
     meals, allowUnserved, confirmable, completed, reconfirm, upcoming, days, error,
     open, targets, scopeLabel, servings, preview, step, busy, modalError, shortageCount,
     openDialog, closeDialog, changeServings, runPreview, confirmWeek, cancelMeal: cancelUsage, setStep,
-  } = useMealUsage(accountId, tableId, onChanged)
+  } = useMealUsage(accountId, tableId, onChanged, refreshKey)
   const [showMeals, setShowMeals] = useState(false)
 
   const cancelMeal = async (meal: Meal) => {
