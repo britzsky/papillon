@@ -41,7 +41,6 @@ export default function MealUsageControls({ accountId, tableId, onChanged, refre
       </button>)}
     </div>}
     {allowUnserved && <p className="meal-usage-panel__warn">테스트 모드: 아직 제공하지 않은 식사도 사용 확정(재고 차감)할 수 있습니다.</p>}
-    <p className="meal-usage-panel__hint">식단을 실제로 제공한 뒤 실제 식수로 확정하면 재고가 차감됩니다. 확정 전에도 지난 식사 사용량은 부족량 계산에서 미리 빼고 계산합니다.</p>
     {error && <p className="meal-usage-panel__error" role="alert">{error}</p>}
     {showMeals && <table className="meal-usage-panel__table"><thead><tr><th>날짜·식사</th><th>상태</th><th>계획 식수</th><th>실제 식수</th><th></th></tr></thead><tbody>
       {meals.map(meal => <tr key={meal.meal_service_id}>
@@ -71,7 +70,6 @@ export default function MealUsageControls({ accountId, tableId, onChanged, refre
                 onChange={e => changeServings(meal.meal_service_id, e.target.value)} /></td>
             </tr>)}
           </tbody></table>
-          {upcoming > 0 && scopeLabel === '주간' && <p className="meal-usage-panel__hint">아직 제공하지 않은 식사 {upcoming}식는 제외됩니다. 제공한 뒤에 확정하세요.</p>}
 
           {preview && <>
             <h3>2. 재고 차감 내역</h3>

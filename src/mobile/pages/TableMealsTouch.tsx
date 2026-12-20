@@ -150,7 +150,6 @@ function WeekView({ table, accountId, tables, onSelectTable, days, slotRows, too
             ? <div><dt>이번 주</dt><dd className={summary.over_budget ? 'is-over' : 'is-ok'}>{summary.over_budget ? '식단가 초과' : '식단가 이내'}</dd></div>
             : <div><dt>{summary.balance < 0 ? '초과 금액' : '남은 금액'}</dt><dd className={summary.balance < 0 ? 'is-over' : 'is-ok'}>{won(Math.abs(summary.balance))}</dd></div>}
         </dl>
-        <p className="mm-budget__msg">{summary.message}</p>
       </> : <p className="mm-budget__msg">{budget?.error || '식단가를 계산하고 있어요.'}</p>}
     </section>
 
@@ -249,7 +248,6 @@ function UsagePanel({ day, dayUsage, usage }: { day: TableMealsDetailDay; dayUsa
     <div className="tm-panel__head">
       <div>
         <h2>사용 확정</h2>
-        <p>식사를 낸 뒤 실제 식수로 확정하면 재고가 빠집니다.</p>
       </div>
     </div>
 
