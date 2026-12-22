@@ -1,0 +1,9 @@
+/* 배치 실행 기록(PC). 틀은 Redesign .rd-page (AI 사용 이력과 같은 구성) */
+.batch-runs-page { height: 100vh; }
+.rd-batch-runs .rd-page__actions select { height: 34px; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 7px; background: #fff; }
+.rd-batch-runs .rd-page__box { margin-bottom: 12px; }
+.rd-batch-runs .rd-page__list-head { flex-wrap: wrap; gap: 8px; }
+.rd-batch-runs .rd-table td .rd-chip { margin-left: 6px; }
+.rd-batch-runs .rd-table td:first-child .rd-chip, .rd-batch-runs .rd-table td > .rd-chip:only-child { margin-left: 0; }
+/* 요약은 한 줄로 자르고 마우스를 올리면 전체(title) */
+.rd-batch-runs .batch-runs__summary { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #475569; font-size: 12px; }

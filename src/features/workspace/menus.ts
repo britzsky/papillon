@@ -98,7 +98,7 @@ export const majorMenus: MajorMenu[] = [
   {
     key: 'headquarters',
     label: '본사관리',
-    basePaths: ['/operations/account', '/operations/initial-setup', '/operations/purchase-ledger', '/operations/margin-rates', '/operations/meal-slots', '/operations/search-analytics', '/operations/ai-usage'],
+    basePaths: ['/operations/account', '/operations/initial-setup', '/operations/purchase-ledger', '/operations/margin-rates', '/operations/meal-slots', '/operations/search-analytics', '/operations/ai-usage', '/operations/batch-runs'],
     items: [
       { label: '고객사 관리', to: '/operations/account', exact: true },
       // 2026-11-19: 공급사 구매 이력 가져오기·식재료 연결·단가 이력(재고에는 안 넣음)
@@ -110,6 +110,8 @@ export const majorMenus: MajorMenu[] = [
       { label: '끼니 종류 관리', to: '/operations/meal-slots', exact: true },
       { label: '검색어 관리', to: '/operations/search-analytics', exact: true },
       { label: 'AI 사용 이력', to: '/operations/ai-usage', exact: true },
+      // 2026-12-22: 예약 작업(식사 자동 확정·구매 이력·상품 준비 등) 실행 결과 — 서버 접속 없이 확인
+      { label: '배치 실행 기록', to: '/operations/batch-runs', exact: true },
     ],
   },
 ]

@@ -28,6 +28,7 @@ import SupplierIntegrationDashboard from './pages/order/SupplierIntegrationDashb
 import SupplierSiteMapping from './pages/order/SupplierSiteMapping.tsx'
 import SearchAnalytics from './pages/operations/SearchAnalytics.tsx'
 import AiUsage from './pages/operations/AiUsage.tsx'
+import BatchRuns from './pages/operations/BatchRuns.tsx'
 import MealPlanTemplates from './pages/operations/MealPlanTemplates.tsx'
 import MealSlots from './pages/operations/MealSlots.tsx'
 import InitialSetup from './pages/operations/InitialSetup.tsx'
@@ -139,6 +140,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/operations/table-meals" element={<DeviceRoute pc={<TableMealsManager />} touch={<TableMealsTouch />} />} />
         <Route path="/operations/search-analytics" element={<DeviceRoute pc={<SearchAnalytics />} touch={<SearchAnalyticsTouch />} />} />
         <Route path="/operations/ai-usage" element={<DeviceRoute pc={<AiUsage />} touch={<AiUsageTouch />} />} />
+        <Route path="/operations/batch-runs" element={<BatchRuns />} />
         <Route path="/sanitation/vendor" element={<DeviceRoute pc={<VendorSanitation />} touch={<SanitationTouch />} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes></WorkspaceBoundary>
