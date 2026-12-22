@@ -31,12 +31,12 @@ export const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일'] as con
 
 /** 식사 이름 → 식사 코드. 거래처가 이름을 바꿔 쓴 경우는 설정 이름으로도 찾는다 */
 const SLOT_NAMES: Array<[RegExp, number]> = [
-  [/^(조식|아침|아침식사)$/, 0],
+  [/^(조식|아침|아침식사|breakfast)$/i, 0],
   [/^오전간식$/, 1],
-  [/^(중식|점심|점심식사)$/, 2],
+  [/^(중식|점심|점심식사|lunch)$/i, 2],
   [/^오후간식$/, 3],
   [/^(dc|dc간식)$/i, 4],
-  [/^(석식|저녁|저녁식사)$/, 5],
+  [/^(석식|저녁|저녁식사|dinner|supper)$/i, 5],
   [/^(저녁간식|야식)$/, 6],
   [/^기타간식$/, 7],
   [/^킨더간식$/, 8],
@@ -96,25 +96,76 @@ export function isNoticeText(text: string) {
   return /^[*※#]/.test(value) || (value.match(/\s+/g)?.length ?? 0) >= 3 || compact(value).length > 30
 }
 
-export function slotCodeOf(text: string, slots: MealSlotTarget[]) {
-  const value = compact(text)
-  const custom = slots.find(slot => compact(slot.label) === value)
-  if (custom) return custom.code
-  for (const [pattern, code] of SLOT_NAMES) if (pattern.test(value)) return code
-  return value === '간식' ? -1 : null // 그냥 '간식'은 위치와 거래처 설정으로 정한다
+/**
+ * 식사 이름에서 시간·괄호 표기를 지운다(2026-12-22): '중식(11:30~13:00)'→'중식', '간식(오전)'→'간식오전', '[오후 간식]'→'오후간식'.
+ * 메뉴 판정에도 쓰이므로 글자는 지우지 않고 시간·기호만 지운다.
+ */
+function slotName(text: string) {
+  return compact(text).toLowerCase()
+    .replace(/\d{1,2}[:：]\d{2}/g, '')
+    .replace(/\d{1,2}시(\d{1,2}분)?/g, '')
+    .replace(/[()（）[\]【】<>〈〉「」『』{}~〜\-–:：.,·•ㆍ]/g, '')
 }
 
-export function isMenuCandidateText(text: string, slots: MealSlotTarget[] = []) {
+/** 간식 앞뒤에 붙는 시간대 낱말 → 간식 코드. '점심간식'은 점심 뒤에 먹으니 오후간식, '아침간식'은 오전간식 */
+const SNACK_TIMES: Array<[RegExp, number]> = [
+  [/^(오전|아침|조식|모닝|am)$/, 1],
+  [/^(오후|점심|중식|pm)$/, 3],
+  [/^(저녁|석식|야간|밤|나이트)$/, 6],
+  [/^dc$/, 4],
+  [/^기타$/, 7],
+  [/^킨더$/, 8],
+]
+/** '점심후'·'저녁전'처럼 끼니 앞뒤로 적은 시간대 */
+const SNACK_AROUND: Array<[RegExp, number]> = [
+  [/^(아침|조식)후$/, 1], [/^(점심|중식)전$/, 1],
+  [/^(점심|중식)후$/, 3], [/^(저녁|석식)전$/, 3],
+  [/^(저녁|석식)후$/, 6],
+]
+const snackTimeCode = (word: string) => [...SNACK_TIMES, ...SNACK_AROUND].find(([pattern]) => pattern.test(word))?.[1] ?? null
+
+/**
+ * 간식 이름: '간식'·'스낵'·'snack' 앞이나 뒤에 시간대 낱말 하나(없어도 됨), 끝에 번호('간식1'·'간식Ⅱ')는 무시.
+ * 앞뒤 낱말이 시간대가 아니면(예: '수제간식') 메뉴일 수 있으므로 간식 이름으로 보지 않는다. 시간대가 없으면 -1(위치·거래처 설정으로 정함).
+ * 공장·현장에서 쓰는 '오전참'·'오후참'·'새참'도 간식으로 본다.
+ */
+function snackCodeOf(name: string) {
+  const chams = name.match(/^(오전|오후)?새?참$/)
+  if (chams) return chams[1] ? snackTimeCode(chams[1]) : -1
+  const match = name.match(/^(.*?)(간식|스낵|snack)(.*?)[0-9ⅰ-ⅻⅠ-Ⅻ]?$/)
+  if (!match) return null
+  const [, before, , after] = match
+  if (before && after) return null
+  const word = before || after
+  return word ? snackTimeCode(word) : -1
+}
+
+export function slotCodeOf(text: string, slots: MealSlotTarget[]) {
   const value = compact(text)
-  if (value.length < 2 || /^\d+$/.test(value) || isDateText(value)) return false
+  const name = slotName(text)
+  const custom = slots.find(slot => compact(slot.label) === value || slotName(slot.label) === name)
+  if (custom) return custom.code
+  for (const [pattern, code] of SLOT_NAMES) if (pattern.test(value) || pattern.test(name)) return code
+  return snackCodeOf(name) // 그냥 '간식'은 -1(위치와 거래처 설정으로 정한다)
+}
+
+/**
+ * 한 글자 메뉴(간식·죽 등, 2026-12-22). 엑셀 칸에서만 쓴다 — PDF는 글자 조각('김치'가 '김'+'치'로 나뉨)이 섞일 수 있어
+ * 예전처럼 두 글자 이상만 메뉴로 본다.
+ */
+const ONE_CHAR_MENUS = new Set(['죽', '떡', '빵', '귤', '배', '감', '밤', '묵', '김', '잼', '꿀'])
+
+export function isMenuCandidateText(text: string, slots: MealSlotTarget[] = [], allowOneChar = false) {
+  const value = compact(text)
+  if ((value.length < 2 && !(allowOneChar && ONE_CHAR_MENUS.has(value))) || /^\d+$/.test(value) || isDateText(value)) return false
   if (weekdayOf(value) || slotCodeOf(value, slots) !== null || isOriginText(value) || isNoticeText(text)) return false
   if (/[:：]/.test(value)) return false // '소고기:호주산' 같은 원산지 조각
   return !['구분', '메뉴', '식단', '식단표', '주간식단표'].includes(value)
 }
 
 /** '잡곡밥/흰죽'처럼 한 칸에 '/'·'|'로 이어 적은 메뉴를 나눈다 */
-export function splitMenuText(text: string, slots: MealSlotTarget[] = []) {
-  return text.split(/[/|]/).map(part => part.trim()).filter(part => isMenuCandidateText(part, slots))
+export function splitMenuText(text: string, slots: MealSlotTarget[] = [], allowOneChar = false) {
+  return text.split(/[/|]/).map(part => part.trim()).filter(part => isMenuCandidateText(part, slots, allowOneChar))
 }
 
 const centerX = (item: PdfTextItem) => item.x + (item.width ?? 0) / 2

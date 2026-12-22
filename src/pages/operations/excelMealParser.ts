@@ -36,6 +36,13 @@ function looseSlotCode(text: string, slots: MealSlotTarget[]) {
   if (code !== null) return code
   const value = compact(text)
   if (value.length > 15) return null
+  // 꾸민 간식 이름('맛있는 오후 간식', '간식 (점심 후)')은 본식 낱말보다 먼저 본다 — '점심간식'이 중식으로 읽히지 않게
+  if (/(간식|스낵)/.test(value)) {
+    if (/(오전|아침|조식|모닝)/.test(value)) return 1
+    if (/(오후|점심|중식)/.test(value)) return 3
+    if (/(저녁|석식|야간|밤)/.test(value)) return 6
+    return -1
+  }
   if (/(아침|조식)/.test(value)) return 0
   if (/(점심|중식)/.test(value)) return 2
   if (/(저녁|석식)/.test(value)) return 5
@@ -150,7 +157,7 @@ export function parseMealSheet(grid: SheetGrid, slots: MealSlotTarget[], exclude
     // 맨 아래 '* 이 식단은 …' 같은 안내가 메뉴 열까지 이어진 줄도 건너뛴다
     if (!skip && dayCols.some(col => isNoticeText(at(r, col)) && compact(at(r, col)).length > 30)) skip = true
     // 첫 식사 이름 전의 메뉴 줄은 잠시 비워 두고(undefined) 첫 식사가 나오면 그 식사로 넣는다
-    const pending = !skip && section < 0 && dayCols.some(col => splitMenuText(at(r, col), slots).length > 0 && !DECORATION.test(at(r, col)))
+    const pending = !skip && section < 0 && dayCols.some(col => splitMenuText(at(r, col), slots, true).length > 0 && !DECORATION.test(at(r, col)))
     rowSection.push(skip ? null : section < 0 ? (pending ? undefined : null) : { section, course: [group, course].filter(Boolean).join(' ') })
   }
   if (!sections.length) return null
@@ -176,7 +183,7 @@ export function parseMealSheet(grid: SheetGrid, slots: MealSlotTarget[], exclude
       cellCount += 1
       if (isOriginText(text) || DECORATION.test(text)) return
       const list = (days[index].meals[key] ??= [])
-      text.split(/\r?\n/).forEach(line => splitMenuText(line, slots).forEach(menu => {
+      text.split(/\r?\n/).forEach(line => splitMenuText(line, slots, true).forEach(menu => {
         if (!list.some(existing => compact(existing) === compact(menu))) list.push(menu)
       }))
     })
