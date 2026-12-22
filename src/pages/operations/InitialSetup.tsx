@@ -89,19 +89,34 @@ export default function InitialSetup() {
   }, [accountId, period, unlinkedOnly, revision, notify])
 
   // 진행 중인 가져오기는 2초마다 다시 본다. 끝나면 목록을 새로 읽는다.
+  // 확인이 3번 잇달아 실패하면(서버 재시작으로 작업이 사라진 경우 등) 멈추고 한 번만 알린다 — 계속 다시 요청하며 오류를 반복하지 않게(2026-12-21).
   const runningJobId = jobActive(job) ? job!.job_id : ''
   useEffect(() => {
     if (!runningJobId) return
+    let alive = true
+    let busy = false
+    let failures = 0
     const timer = window.setInterval(() => {
+      if (busy) return
+      busy = true
       getImportJob(runningJobId).then(next => {
+        if (!alive) return
+        failures = 0
         setJob(next)
         if (!jobActive(next)) {
           setRevision(value => value + 1)
           notify(`가져오기 ${STATUS_LABEL[next.status]}: ${fmt(next.saved_line_count)}줄 저장${next.failure_count ? `, 실패 ${next.failure_count}건` : ''}`, next.status === 'FAILED')
         }
-      }).catch(error => notify(errorText(error, '진행 상황을 불러오지 못했습니다.'), true))
+      }).catch(error => {
+        if (!alive) return
+        failures += 1
+        if (failures < 3) return
+        alive = false
+        window.clearInterval(timer)
+        notify(`${errorText(error, '진행 상황을 불러오지 못했습니다.')} 자동 확인을 멈췄습니다. 화면을 다시 열면 최근 가져오기 상태를 다시 불러옵니다.`, true)
+      }).finally(() => { busy = false })
     }, 2000)
-    return () => window.clearInterval(timer)
+    return () => { alive = false; window.clearInterval(timer) }
   }, [runningJobId, notify])
 
   const saveStart = async (value: string) => {
