@@ -74,7 +74,7 @@ function BatchRuns() {
       <header className="rd-page__head">
         <div>
           <h1 className="rd-sr-only">배치 실행 기록</h1>
-          <p className="rd-muted">자동으로 도는 작업의 실행 결과입니다. 자세한 내용은 서버 로그(/opt/thefull/logs)에 있습니다.</p>
+          <p className="rd-muted">자동으로 도는 작업의 실행 결과입니다. 자세한 내용은 서버 톰캣 로그(/opt/apache-tomcat-10.1.49-order/logs)에 있습니다.</p>
         </div>
         <div className="rd-page__actions">
           <select aria-label="배치" value={jobCode} onChange={event => setJobCode(event.target.value)}>

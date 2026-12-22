@@ -228,7 +228,11 @@ function groupOf(y: number, groups: RowGroup[], tolerance = 4) {
 export function resolveSnacks(anchors: Anchor[], slots: MealSlotTarget[]) {
   const configured = slots.filter(isPlainSnack).map(slot => slot.code)
   return anchors.map((anchor, index) => {
-    if (anchor.code !== -1) return anchor
+    if (anchor.code !== -1) {
+      // 시간대를 적은 간식('아침간식')인데 이 거래처에 그 간식이 없고 간식 끼니가 하나뿐이면 그 간식으로(설정에 없는 끼니로 빠지지 않게, 2026-12-22)
+      if (configured.length === 1 && SNACK_CODES.includes(anchor.code) && !slots.some(slot => slot.code === anchor.code)) return { ...anchor, code: configured[0] }
+      return anchor
+    }
     if (configured.length === 1) return { ...anchor, code: configured[0] }
     const before = anchors.slice(0, index).map(a => a.code)
     const code = !before.includes(2) ? 1 : before.includes(5) ? 6 : 3
